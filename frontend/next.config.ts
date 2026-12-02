@@ -6,8 +6,6 @@ const nextConfig: NextConfig = {
   output: "standalone",
 
   async rewrites() {
-    // Only forward /api during local development.
-    // Production builds (cPanel) are left exactly as they are now.
     if (process.env.NODE_ENV !== "development") {
       return [];
     }

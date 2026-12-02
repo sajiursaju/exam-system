@@ -2,13 +2,21 @@ const app = require("./app");
 const env = require("./config/env");
 const { autoSubmitExpired } = require("./services/attempts.service");
 
-app.listen(env.port, () => {
-    console.log(`API running on http://localhost:${env.port}`);
+const PORT = process.env.PORT || env.port;
+
+app.listen(PORT, "0.0.0.0", () => {
+    console.log(`API running on port ${PORT}`);
 });
 
-// Every minute: auto-submit any attempt whose time has run out.
+// Auto-submit expired exam attempts every minute
 setInterval(() => {
     autoSubmitExpired()
-        .then((n) => n > 0 && console.log(`Auto-submitted ${n} expired attempt(s)`))
-        .catch((e) => console.error("Auto-submit job failed:", e.message));
+        .then((n) => {
+            if (n > 0) {
+                console.log(`Auto-submitted ${n} expired attempt(s)`);
+            }
+        })
+        .catch((e) => {
+            console.error("Auto-submit job failed:", e.message);
+        });
 }, 60 * 1000);
