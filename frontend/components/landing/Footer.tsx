@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { navLinks } from "@/lib/siteConfig";
 import { categories } from "@/lib/tutorialData";
 
 export default function Footer() {
@@ -22,92 +21,7 @@ export default function Footer() {
         .android-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(45,212,191,0.25) !important; }
       `}</style>
 
-      {/* REQUEST DEMO SECTION */}
-      <section
-        id="demo"
-        style={{
-          background: "linear-gradient(135deg, #0f172a 0%, #0d5c5c 100%)",
-          padding: "80px 24px",
-          textAlign: "center",
-        }}
-      >
-        <div style={{ maxWidth: "680px", margin: "0 auto" }}>
-          <span style={{
-            display: "inline-block",
-            background: "rgba(45,212,191,0.15)",
-            border: "1px solid rgba(45,212,191,0.3)",
-            borderRadius: "999px",
-            padding: "6px 18px",
-            fontSize: "13px",
-            fontWeight: 600,
-            color: "#2dd4bf",
-            marginBottom: "24px",
-          }}>
-            🎬 Free Demo Available
-          </span>
-
-          <h2 style={{
-            fontSize: "clamp(26px, 4vw, 40px)",
-            fontWeight: 800,
-            color: "#fff",
-            fontFamily: "serif",
-            margin: 0,
-          }}>
-            Want to see it in action?
-          </h2>
-
-          <p style={{
-            color: "rgba(255,255,255,0.65)",
-            fontSize: "17px",
-            marginTop: "16px",
-            lineHeight: 1.7,
-          }}>
-            Request a free demo and we will show you exactly how
-            the platform works — live exams, analytics, and more.
-          </p>
-
-          <div style={{
-            display: "flex",
-            gap: "14px",
-            justifyContent: "center",
-            marginTop: "36px",
-            flexWrap: "wrap",
-          }}>
-            <a
-              href="https://www.facebook.com/mainulhmoni11"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                background: "#2dd4bf",
-                color: "#0f172a",
-                padding: "14px 36px",
-                borderRadius: "10px",
-                fontWeight: 700,
-                fontSize: "15px",
-                textDecoration: "none",
-                display: "inline-block",
-              }}
-            >
-              🎬 Request Demo
-            </a>
-
-            <Link href="/login" style={{
-              background: "rgba(255,255,255,0.1)",
-              border: "1.5px solid rgba(255,255,255,0.25)",
-              color: "#fff",
-              padding: "14px 36px",
-              borderRadius: "10px",
-              fontWeight: 600,
-              fontSize: "15px",
-              textDecoration: "none",
-              display: "inline-block",
-            }}>
-              🔐 Login
-            </Link>
-          </div>
-        </div>
-      </section>
-
+      
       {/* ── ANDROID APP COMING SOON BANNER ── */}
       <section style={{
         background: "#020617",
