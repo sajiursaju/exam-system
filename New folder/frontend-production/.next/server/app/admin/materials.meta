@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/materials/layout,_N_T_/admin/materials/page,_N_T_/admin/materials"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/69d0039a64f6644c114f1efc7ad68334f35c66a2529ef49621003acf8ed96f13/$/admin/materials",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/materials/page"
+    },
+    "isFallback": false
+  }
+}

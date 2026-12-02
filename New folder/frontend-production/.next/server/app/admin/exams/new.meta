@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/exams/layout,_N_T_/admin/exams/new/layout,_N_T_/admin/exams/new/page,_N_T_/admin/exams/new"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/72e87ffffe144db570c9d10f512cec657b5f831bce855a66d71f29fa7daa4c5f/$/admin/exams/new",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/exams/new/page"
+    },
+    "isFallback": false
+  }
+}

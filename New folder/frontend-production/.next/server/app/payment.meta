@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/payment/layout,_N_T_/payment/page,_N_T_/payment"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/88f08bd9cba772ec22c93b05a6eb3e06ac3a0f30ee61b8c9c759478551fbb71e/$/payment",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/payment/page"
+    },
+    "isFallback": false
+  }
+}

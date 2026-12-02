@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/notices/layout,_N_T_/admin/notices/page,_N_T_/admin/notices"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/d0990c9cd4166cb44bfd172d95b86f8b2e0991d1f82590d2c050a0706c6a9005/$/admin/notices",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/notices/page"
+    },
+    "isFallback": false
+  }
+}

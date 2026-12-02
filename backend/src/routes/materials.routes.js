@@ -1,19 +1,63 @@
-// backend/src/routes/materials.routes.js
-const router = require("express").Router();
-const ctrl = require("../controllers/materials.controller");
-const { requireAuth } = require("../middleware/auth");
-const { uploadPdf } = require("../middleware/materialUpload");
 
-function requireAdmin(req, res, next) {
-    if (req.user.role !== "ADMIN") return res.status(403).json({ message: "Admins only" });
-    next();
+const router = require("express").Router();
+
+const ctrl = require("../controllers/materials.controller");
+
+const { requireAuth } = require("../middleware/auth");
+const { requireRole } = require("../middleware/role");
+const { uploadPdf } = require("../middleware/materialUpload");
+const {
+    requirePermission,
+} = require("../lib/teacher-permissions");
+
+const staff = requireRole("ADMIN", "TEACHER");
+
+function teacherPermission(permission) {
+    const checkPermission = requirePermission(permission);
+
+    return (req, res, next) => {
+        if (req.user?.role !== "TEACHER") {
+            return next();
+        }
+
+        return checkPermission(req, res, next);
+    };
 }
 
-router.use(requireAuth); // every route below needs a login
+router.use(requireAuth);
 
-router.get("/", ctrl.list); // GET    /api/materials
-router.get("/:id/download", ctrl.download); // GET    /api/materials/:id/download
-router.post("/", requireAdmin, uploadPdf, ctrl.create); // POST   /api/materials
-router.delete("/:id", requireAdmin, ctrl.remove); // DELETE /api/materials/:id
+// View materials:
+// Students retain existing access.
+// Teachers need MATERIALS_VIEW.
+router.get(
+    "/",
+    teacherPermission("MATERIALS_VIEW"),
+    ctrl.list
+);
+
+router.get(
+    "/:id/download",
+    teacherPermission("MATERIALS_VIEW"),
+    ctrl.download
+);
+
+// Upload materials:
+// Admin or a teacher with MATERIALS_MANAGE.
+router.post(
+    "/",
+    staff,
+    teacherPermission("MATERIALS_MANAGE"),
+    uploadPdf,
+    ctrl.create
+);
+
+// Delete materials:
+// Admin or a teacher with MATERIALS_MANAGE.
+router.delete(
+    "/:id",
+    staff,
+    teacherPermission("MATERIALS_MANAGE"),
+    ctrl.remove
+);
 
 module.exports = router;

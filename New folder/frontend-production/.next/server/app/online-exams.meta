@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/online-exams/layout,_N_T_/online-exams/page,_N_T_/online-exams"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/70897ecabed32eb55dc134bfe12cacb45ca3cedb88d7e9d5ac5ce432cea93eb5/$/online-exams",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/online-exams/page"
+    },
+    "isFallback": false
+  }
+}

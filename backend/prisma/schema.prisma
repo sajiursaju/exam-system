@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -43,57 +42,58 @@ model Admin {
   status       UserStatus @default(ACTIVE)
   createdAt    DateTime   @default(now()) @map("created_at")
 
-  phone        String?    @db.VarChar(20)
-  address      String?    @db.Text
-  avatarUrl    String?    @map("avatar_url") @db.VarChar(255)
+  phone     String? @db.VarChar(20)
+  address   String? @db.Text
+  avatarUrl String? @map("avatar_url") @db.VarChar(255)
 
-  exams        Exam[]
+  exams Exam[]
 
   @@map("admins")
 }
 
 model Teacher {
-  id            Int        @id @default(autoincrement())
-  name          String     @db.VarChar(100)
-  email         String     @unique @db.VarChar(150)
-  passwordHash  String     @map("password_hash")
-  status        UserStatus @default(PENDING)
-  createdAt     DateTime   @default(now()) @map("created_at")
+  id           Int        @id @default(autoincrement())
+  name         String     @db.VarChar(100)
+  email        String     @unique @db.VarChar(150)
+  passwordHash String     @map("password_hash")
+  status       UserStatus @default(PENDING)
+  createdAt    DateTime   @default(now()) @map("created_at")
 
-  phone         String?    @db.VarChar(20)
-  address       String?    @db.Text
-  avatarUrl     String?    @map("avatar_url") @db.VarChar(255)
+  phone     String? @db.VarChar(20)
+  address   String? @db.Text
+  avatarUrl String? @map("avatar_url") @db.VarChar(255)
 
-  designation   String?    @db.VarChar(100)
-  subject       String?    @db.VarChar(100)
-  qualification String?    @db.VarChar(150)
-  bio           String?    @db.Text
+  designation   String? @db.VarChar(100)
+  subject       String? @db.VarChar(100)
+  qualification String? @db.VarChar(150)
+  bio           String? @db.Text
 
-  exams         Exam[]
+  exams      Exam[]
+  permission TeacherPermission?
 
   @@map("teachers")
 }
 
 model Student {
-  id              Int              @id @default(autoincrement())
-  name            String           @db.VarChar(100)
-  email           String           @unique @db.VarChar(150)
-  passwordHash    String           @map("password_hash")
-  status          UserStatus       @default(PENDING)
-  createdAt       DateTime         @default(now()) @map("created_at")
+  id           Int        @id @default(autoincrement())
+  name         String     @db.VarChar(100)
+  email        String     @unique @db.VarChar(150)
+  passwordHash String     @map("password_hash")
+  status       UserStatus @default(PENDING)
+  createdAt    DateTime   @default(now()) @map("created_at")
 
-  phone           String?          @db.VarChar(20)
-  address         String?          @db.Text
-  avatarUrl       String?          @map("avatar_url") @db.VarChar(255)
+  phone     String? @db.VarChar(20)
+  address   String? @db.Text
+  avatarUrl String? @map("avatar_url") @db.VarChar(255)
 
-  studentCode     String?          @map("student_code") @db.VarChar(50)
-  institute       String?          @db.VarChar(150)
-  targetExam      String?          @map("target_exam") @db.VarChar(100)
-  dateOfBirth     DateTime?        @map("date_of_birth")
+  studentCode String?   @map("student_code") @db.VarChar(50)
+  institute   String?   @db.VarChar(150)
+  targetExam  String?   @map("target_exam") @db.VarChar(100)
+  dateOfBirth DateTime? @map("date_of_birth")
 
   // FREE TRIAL
-  trialStartedAt  DateTime?        @map("trial_started_at")
-  trialEndsAt     DateTime?        @map("trial_ends_at")
+  trialStartedAt DateTime? @map("trial_started_at")
+  trialEndsAt    DateTime? @map("trial_ends_at")
 
   attempts        ExamAttempt[]
   paymentRequests PaymentRequest[]
@@ -102,80 +102,93 @@ model Student {
   @@map("students")
 }
 
+// ───────────── TEACHER PERMISSIONS ─────────────
+
+model TeacherPermission {
+  id          Int      @id @default(autoincrement())
+  teacherId   Int      @unique @map("teacher_id")
+  permissions Json
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@map("teacher_permissions")
+}
+
 // ───────────── EXAMS ─────────────
 
 model Exam {
-  id                 Int           @id @default(autoincrement())
-  title              String        @db.VarChar(200)
-  targetExam         String?       @map("target_exam") @db.VarChar(100)
-  description        String?       @db.Text
-  durationMinutes    Int           @map("duration_minutes")
-  startTime          DateTime      @map("start_time")
-  endTime            DateTime      @map("end_time")
-  totalMarks         Int           @map("total_marks")
-  passingMarks       Int            @map("passing_marks")
-  shuffleQuestions   Boolean       @default(false) @map("shuffle_questions")
-  maxTabSwitches     Int           @default(3) @map("max_tab_switches")
-  createdAt          DateTime      @default(now()) @map("created_at")
+  id               Int      @id @default(autoincrement())
+  title            String   @db.VarChar(200)
+  targetExam       String?  @map("target_exam") @db.VarChar(100)
+  description      String?  @db.Text
+  durationMinutes  Int      @map("duration_minutes")
+  startTime        DateTime @map("start_time")
+  endTime          DateTime @map("end_time")
+  totalMarks       Int      @map("total_marks")
+  passingMarks     Int      @map("passing_marks")
+  shuffleQuestions Boolean  @default(false) @map("shuffle_questions")
+  maxTabSwitches   Int      @default(3) @map("max_tab_switches")
+  createdAt        DateTime @default(now()) @map("created_at")
 
-  createdByAdminId   Int?          @map("created_by_admin_id")
-  createdByTeacherId Int?          @map("created_by_teacher_id")
+  createdByAdminId   Int? @map("created_by_admin_id")
+  createdByTeacherId Int? @map("created_by_teacher_id")
 
-  adminCreator       Admin?        @relation(fields: [createdByAdminId], references: [id])
-  teacherCreator     Teacher?      @relation(fields: [createdByTeacherId], references: [id])
-  questions          Question[]
-  attempts           ExamAttempt[]
-  examAccesses       ExamAccess[]
+  adminCreator   Admin?        @relation(fields: [createdByAdminId], references: [id])
+  teacherCreator Teacher?      @relation(fields: [createdByTeacherId], references: [id])
+  questions      Question[]
+  attempts       ExamAttempt[]
+  examAccesses   ExamAccess[]
 
   @@index([startTime, endTime])
   @@map("exams")
 }
 
 model Question {
-  id            Int             @id @default(autoincrement())
-  examId        Int             @map("exam_id")
-  questionText  String          @db.Text @map("question_text")
-  questionType  QuestionType    @map("question_type")
+  id            Int          @id @default(autoincrement())
+  examId        Int          @map("exam_id")
+  questionText  String       @map("question_text") @db.Text
+  questionType  QuestionType @map("question_type")
   options       Json?
-  correctAnswer String?         @db.Text @map("correct_answer")
-  marks         Int             @default(1)
+  correctAnswer String?      @map("correct_answer") @db.Text
+  marks         Int          @default(1)
 
-  exam          Exam            @relation(fields: [examId], references: [id], onDelete: Cascade)
-  answers       StudentAnswer[]
+  exam    Exam            @relation(fields: [examId], references: [id], onDelete: Cascade)
+  answers StudentAnswer[]
 
   @@index([examId])
   @@map("questions")
 }
 
 model ExamAttempt {
-  id             Int             @id @default(autoincrement())
-  studentId      Int             @map("student_id")
-  examId         Int             @map("exam_id")
-  startTime      DateTime        @default(now()) @map("start_time")
-  endTime        DateTime?       @map("end_time")
-  status         AttemptStatus   @default(IN_PROGRESS)
-  totalScore     Float           @default(0) @map("total_score")
-  tabSwitchCount Int             @default(0) @map("tab_switch_count")
+  id             Int           @id @default(autoincrement())
+  studentId      Int           @map("student_id")
+  examId         Int           @map("exam_id")
+  startTime      DateTime      @default(now()) @map("start_time")
+  endTime        DateTime?     @map("end_time")
+  status         AttemptStatus @default(IN_PROGRESS)
+  totalScore     Float         @default(0) @map("total_score")
+  tabSwitchCount Int           @default(0) @map("tab_switch_count")
 
-  student        Student         @relation(fields: [studentId], references: [id])
-  exam           Exam            @relation(fields: [examId], references: [id], onDelete: Cascade)
-  answers        StudentAnswer[]
+  student Student         @relation(fields: [studentId], references: [id])
+  exam    Exam            @relation(fields: [examId], references: [id], onDelete: Cascade)
+  answers StudentAnswer[]
 
   @@unique([studentId, examId])
   @@map("exam_attempts")
 }
 
 model StudentAnswer {
-  id             Int          @id @default(autoincrement())
-  attemptId      Int          @map("attempt_id")
-  questionId     Int          @map("question_id")
-  selectedAnswer String?      @db.Text @map("selected_answer")
-  markedReview   Boolean      @default(false) @map("marked_review")
-  isCorrect      Boolean?     @map("is_correct")
-  marksObtained  Float        @default(0) @map("marks_obtained")
+  id             Int      @id @default(autoincrement())
+  attemptId      Int      @map("attempt_id")
+  questionId     Int      @map("question_id")
+  selectedAnswer String?  @map("selected_answer") @db.Text
+  markedReview   Boolean  @default(false) @map("marked_review")
+  isCorrect      Boolean? @map("is_correct")
+  marksObtained  Float    @default(0) @map("marks_obtained")
 
-  attempt        ExamAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
-  question       Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  attempt  ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
   @@unique([attemptId, questionId])
   @@map("student_answers")
@@ -184,33 +197,44 @@ model StudentAnswer {
 // ───────────── STUDY MATERIALS ─────────────
 
 model Material {
-  id           Int      @id @default(autoincrement())
-  title        String   @db.VarChar(200)
-  category     String   @db.VarChar(100)
+  id       Int    @id @default(autoincrement())
+  title    String @db.VarChar(200)
+  category String @db.VarChar(100)
 
-  fileName     String   @unique @map("file_name") @db.VarChar(100)
-  originalName String   @map("original_name") @db.VarChar(255)
-  fileSize     Int      @map("file_size")
+  fileName     String @unique @map("file_name") @db.VarChar(100)
+  originalName String @map("original_name") @db.VarChar(255)
+  fileSize     Int    @map("file_size")
 
-  createdAt    DateTime @default(now()) @map("created_at")
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@index([category, createdAt])
   @@map("materials")
 }
-
+// ───────────── NOTICE ─────────────
 model Notice {
   id          Int      @id @default(autoincrement())
   title       String   @db.VarChar(200)
   content     String   @db.Text
+
+  category    String   @default("GENERAL") @db.VarChar(100)
+  targetExam  String   @default("ALL") @map("target_exam") @db.VarChar(100)
+
+  attachment  String?  @db.VarChar(500)
+  attachmentType String? @map("attachment_type") @db.VarChar(20)
+
   isPublished Boolean  @default(false) @map("is_published")
   isPinned    Boolean  @default(false) @map("is_pinned")
+
+  publishAt   DateTime? @map("publish_at")
+  expiresAt   DateTime? @map("expires_at")
+
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   @@index([isPublished, isPinned, createdAt])
+  @@index([category, targetExam])
   @@map("notices")
 }
-
 // ───────────── PAYMENT SYSTEM ─────────────
 
 model PaymentSetting {
@@ -232,23 +256,37 @@ model PaymentRequest {
   createdAt     DateTime      @default(now()) @map("created_at")
   updatedAt     DateTime      @updatedAt @map("updated_at")
 
-  student       Student       @relation(fields: [studentId], references: [id])
-  examAccesses  ExamAccess[]
+  student      Student      @relation(fields: [studentId], references: [id])
+  examAccesses ExamAccess[]
 
   @@map("payment_requests")
 }
 
 model ExamAccess {
-  id               Int            @id @default(autoincrement())
-  studentId        Int            @map("student_id")
-  examId           Int            @map("exam_id")
-  paymentRequestId Int            @map("payment_request_id")
-  grantedAt        DateTime       @default(now()) @map("granted_at")
+  id               Int      @id @default(autoincrement())
+  studentId        Int      @map("student_id")
+  examId           Int      @map("exam_id")
+  paymentRequestId Int      @map("payment_request_id")
+  grantedAt        DateTime @default(now()) @map("granted_at")
 
-  student          Student        @relation(fields: [studentId], references: [id])
-  exam             Exam           @relation(fields: [examId], references: [id], onDelete: Cascade)
-  paymentRequest   PaymentRequest @relation(fields: [paymentRequestId], references: [id])
+  student        Student        @relation(fields: [studentId], references: [id])
+  exam           Exam           @relation(fields: [examId], references: [id], onDelete: Cascade)
+  paymentRequest PaymentRequest @relation(fields: [paymentRequestId], references: [id])
 
   @@unique([studentId, examId])
   @@map("exam_accesses")
+}
+
+// ───────────── LIVE CLASS ─────────────
+
+model LiveClass {
+  id        Int      @id @default(autoincrement())
+  title     String   @db.VarChar(200)
+  roomName  String   @unique @map("room_name") @db.VarChar(100)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, createdAt])
+  @@map("live_classes")
 }

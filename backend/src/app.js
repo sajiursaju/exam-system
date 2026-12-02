@@ -4,7 +4,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
-
+const liveClassRoutes = require("./routes/liveClass");
 const env = require("./config/env");
 const { notFound, errorHandler } = require("./middleware/error");
 
@@ -62,6 +62,8 @@ app.use(
 app.get("/api/health", (req, res) => {
     res.json({ status: "ok" });
 });
+// In your main app.js or server.js, with your other route registrations
+
 
 // API routes
 app.use("/api/auth", require("./routes/auth.routes"));
@@ -75,7 +77,7 @@ app.use("/api/pdf", require("./routes/pdf.routes"));
 app.use("/api/materials", require("./routes/materials.routes"));
 app.use("/api/notices", require("./routes/notices.routes"));
 app.use("/api/payments", require("./routes/payment.routes")); // ← NEW
-
+app.use("/api/live-class", liveClassRoutes);
 // Temporary notice test endpoint
 app.get("/api/notice-test", (req, res) => {
     res.json({

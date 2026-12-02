@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/tutorials/layout,_N_T_/tutorials/page,_N_T_/tutorials"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/e085e148b8c21c83132f4bcb298340b6a3fa9097fa58e473d439e90b169c928d/$/tutorials",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/tutorials/page"
+    },
+    "isFallback": false
+  }
+}

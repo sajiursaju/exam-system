@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/teachers/layout,_N_T_/admin/teachers/page,_N_T_/admin/teachers"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/de3b057279d301c53f45ad88de00f159e151523f3c5e23d093f17d6f6348fd66/$/admin/teachers",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/teachers/page"
+    },
+    "isFallback": false
+  }
+}

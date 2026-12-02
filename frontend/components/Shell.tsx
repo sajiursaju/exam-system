@@ -1,7 +1,12 @@
 
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
@@ -12,11 +17,42 @@ const UserContext = createContext<User | null>(null);
 
 export function useUser(): User {
   const user = useContext(UserContext);
-  if (!user) throw new Error("useUser must be used inside <Shell>");
+
+  if (!user) {
+    throw new Error("useUser must be used inside <Shell>");
+  }
+
   return user;
 }
 
-type NavItem = { label: string; href: string; icon: string };
+type PermissionKey =
+  | "DASHBOARD_VIEW"
+  | "EXAMS_VIEW"
+  | "EXAMS_CREATE"
+  | "EXAMS_EDIT"
+  | "EXAMS_DELETE"
+  | "QUESTIONS_MANAGE"
+  | "STUDENTS_VIEW"
+  | "LIVE_CLASSES_VIEW"
+  | "LIVE_CLASSES_MANAGE"
+  | "MATERIALS_VIEW"
+  | "MATERIALS_MANAGE"
+  | "NOTICES_VIEW"
+  | "NOTICES_MANAGE"
+  | "PAYMENTS_VIEW"
+  | "PAYMENTS_MANAGE"
+  | "SETTINGS_VIEW";
+
+type PermissionResponse = {
+  permissions: PermissionKey[];
+  isAdmin: boolean;
+};
+
+type NavItem = {
+  label: string;
+  href: string;
+  icon: string;
+};
 
 function adminNav(): NavItem[] {
   return [
@@ -24,26 +60,180 @@ function adminNav(): NavItem[] {
     { label: "Exams", href: "/admin/exams", icon: "📝" },
     { label: "Students", href: "/admin/students", icon: "🎓" },
     { label: "Teachers", href: "/admin/teachers", icon: "👨‍🏫" },
+    { label: "Live Class", href: "/admin/live-class", icon: "🎥" },
     { label: "Study Materials", href: "/admin/materials", icon: "📚" },
     { label: "Notice Board", href: "/admin/notices", icon: "📢" },
     { label: "Payments", href: "/admin/payments", icon: "💳" },
     { label: "Settings", href: "/admin/settings", icon: "⚙️" },
   ];
 }
-function teacherNav(): NavItem[] {
-  return [
-    { label: "Dashboard", href: "/admin/dashboard", icon: "🏠" },
-    { label: "New Exam", href: "/admin/exams/new", icon: "➕" },
-    { label: "Students", href: "/admin/students", icon: "🎓" },
-    { label: "Settings", href: "/admin/settings", icon: "⚙️" },
-  ];
+
+// Build the teacher's navigation from the permissions assigned by Admin.
+function teacherNav(permissions: PermissionKey[]): NavItem[] {
+  const items: NavItem[] = [];
+
+  if (permissions.includes("DASHBOARD_VIEW")) {
+    items.push({
+      label: "Dashboard",
+      href: "/admin/dashboard",
+      icon: "🏠",
+    });
+  }
+
+  if (permissions.includes("EXAMS_VIEW")) {
+    items.push({
+      label: "Exams",
+      href: "/admin/exams",
+      icon: "📝",
+    });
+  }
+
+  if (permissions.includes("EXAMS_CREATE")) {
+    items.push({
+      label: "New Exam",
+      href: "/admin/exams/new",
+      icon: "➕",
+    });
+  }
+
+  if (permissions.includes("STUDENTS_VIEW")) {
+    items.push({
+      label: "Students",
+      href: "/admin/students",
+      icon: "🎓",
+    });
+  }
+
+  if (permissions.includes("LIVE_CLASSES_VIEW")) {
+    items.push({
+      label: "Live Class",
+      href: "/admin/live-class",
+      icon: "🎥",
+    });
+  }
+
+  if (permissions.includes("MATERIALS_VIEW")) {
+    items.push({
+      label: "Study Materials",
+      href: "/admin/materials",
+      icon: "📚",
+    });
+  }
+
+  if (permissions.includes("NOTICES_VIEW")) {
+    items.push({
+      label: "Notice Board",
+      href: "/admin/notices",
+      icon: "📢",
+    });
+  }
+
+  if (permissions.includes("PAYMENTS_VIEW")) {
+    items.push({
+      label: "Payments",
+      href: "/admin/payments",
+      icon: "💳",
+    });
+  }
+
+  if (permissions.includes("SETTINGS_VIEW")) {
+    items.push({
+      label: "Settings",
+      href: "/admin/settings",
+      icon: "⚙️",
+    });
+  }
+
+  return items;
+}
+
+// Find the permission required for a dashboard page.
+function requiredPermissionForPath(
+  pathname: string
+): PermissionKey | "ADMIN_ONLY" | "UNKNOWN" | null {
+  // The teacher can always access their own profile.
+  if (pathname === "/admin/profile") {
+    return null;
+  }
+
+  if (pathname === "/admin/dashboard") {
+    return "DASHBOARD_VIEW";
+  }
+
+  // Check New Exam before the general Exams route.
+  if (
+    pathname === "/admin/exams/new" ||
+    pathname.startsWith("/admin/exams/new/")
+  ) {
+    return "EXAMS_CREATE";
+  }
+
+  if (pathname === "/admin/exams" || pathname.startsWith("/admin/exams/")) {
+    return "EXAMS_VIEW";
+  }
+
+  if (pathname === "/admin/students" || pathname.startsWith("/admin/students/")) {
+    return "STUDENTS_VIEW";
+  }
+
+  if (pathname === "/admin/teachers" || pathname.startsWith("/admin/teachers/")) {
+    return "ADMIN_ONLY";
+  }
+
+  if (
+    pathname === "/admin/live-class" ||
+    pathname.startsWith("/admin/live-class/")
+  ) {
+    return "LIVE_CLASSES_VIEW";
+  }
+
+  if (
+    pathname === "/admin/materials" ||
+    pathname.startsWith("/admin/materials/")
+  ) {
+    return "MATERIALS_VIEW";
+  }
+
+  if (
+    pathname === "/admin/notices" ||
+    pathname.startsWith("/admin/notices/")
+  ) {
+    return "NOTICES_VIEW";
+  }
+
+  if (
+    pathname === "/admin/payments" ||
+    pathname.startsWith("/admin/payments/")
+  ) {
+    return "PAYMENTS_VIEW";
+  }
+
+  if (
+    pathname === "/admin/settings" ||
+    pathname.startsWith("/admin/settings/")
+  ) {
+    return "SETTINGS_VIEW";
+  }
+
+  return "UNKNOWN";
 }
 
 function getInitials(name: string) {
-  return name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
 }
 
-function Avatar({ user, size = 32 }: { user: User; size?: number }) {
+function Avatar({
+  user,
+  size = 32,
+}: {
+  user: User;
+  size?: number;
+}) {
   const [imgError, setImgError] = useState(false);
 
   return user.avatarUrl && !imgError ? (
@@ -80,6 +270,7 @@ function Avatar({ user, size = 32 }: { user: User; size?: number }) {
 }
 
 // ─── Student layout ───────────────────────
+
 function StudentShell({
   user,
   logout,
@@ -92,7 +283,6 @@ function StudentShell({
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Student navigation
   const links = [
     { label: "My Exams", href: "/student/dashboard" },
     { label: "My Results", href: "/student/dashboard#results" },
@@ -135,7 +325,6 @@ function StudentShell({
             </span>
           </Link>
 
-          {/* Desktop navigation */}
           <nav
             style={{ display: "flex", gap: "4px", flex: 1 }}
             className="student-desktop-nav"
@@ -169,7 +358,6 @@ function StudentShell({
             })}
           </nav>
 
-          {/* User profile and logout */}
           <div
             style={{
               marginLeft: "auto",
@@ -232,7 +420,6 @@ function StudentShell({
           </div>
         </div>
 
-        {/* Mobile navigation */}
         {menuOpen && (
           <div
             className="student-mobile-menu"
@@ -314,20 +501,24 @@ function StudentShell({
   );
 }
 
-// ─── Staff layout: sidebar ────────────────────────────────────────
+// ─── Staff layout ─────────────────────────
+
 function StaffShell({
   user,
   logout,
   children,
+  permissions,
 }: {
   user: User;
   logout: () => void;
   children: React.ReactNode;
+  permissions: PermissionKey[];
 }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const navItems = user.role === "ADMIN" ? adminNav() : teacherNav();
+  const navItems =
+    user.role === "ADMIN" ? adminNav() : teacherNav(permissions);
 
   return (
     <div
@@ -384,7 +575,11 @@ function StaffShell({
 
         <nav style={{ flex: 1, padding: "12px 0" }}>
           {navItems.map((item) => {
-            const active = pathname === item.href;
+            const active =
+              pathname === item.href ||
+              (item.href !== "/admin/dashboard" &&
+                item.href !== "/admin/exams" &&
+                pathname.startsWith(item.href + "/"));
 
             return (
               <Link
@@ -601,7 +796,8 @@ function StaffShell({
   );
 }
 
-// ─── Main Shell export ────────────────────────────────────────────
+// ─── Main Shell ───────────────────────────
+
 export default function Shell({
   area,
   children,
@@ -610,36 +806,111 @@ export default function Shell({
   children: React.ReactNode;
 }) {
   const [user, setUser] = useState<User | null>(null);
+  const [permissions, setPermissions] = useState<PermissionKey[]>([]);
+  const [permissionsReady, setPermissionsReady] = useState(false);
+
   const router = useRouter();
   const pathname = usePathname();
 
+  // Load authenticated user and permissions.
   useEffect(() => {
     let alive = true;
 
-    api<{ user: User }>("/auth/me")
-      .then(({ user }) => {
+    async function loadSession() {
+      try {
+        const { user } = await api<{ user: User }>("/auth/me");
+
         if (!alive) return;
 
-        const isStaff = user.role !== "STUDENT";
+        const isStaff =
+          user.role === "ADMIN" || user.role === "TEACHER";
 
         if (area === "staff" && !isStaff) {
           router.replace("/student/dashboard");
-        } else if (area === "student" && isStaff) {
+          return;
+        }
+
+        if (area === "student" && isStaff) {
           router.replace("/admin/dashboard");
-        } else {
-          setUser(user);
+          return;
         }
-      })
-      .catch(() => {
+
+        if (area === "staff" && user.role === "TEACHER") {
+          try {
+            const result = await api<PermissionResponse>(
+              "/admin/people/my-permissions"
+            );
+
+            if (!alive) return;
+
+            setPermissions(result.permissions ?? []);
+          } catch {
+            // Fail closed: if permissions cannot be loaded,
+            // the teacher receives no dashboard permissions.
+            if (!alive) return;
+
+            setPermissions([]);
+          }
+        } else if (user.role === "ADMIN") {
+          // Admin always has unrestricted access.
+          setPermissions([]);
+        }
+
+        if (!alive) return;
+
+        setUser(user);
+        setPermissionsReady(true);
+      } catch {
         if (alive) {
-          router.replace(area === "staff" ? "/admin/login" : "/login");
+          router.replace(
+            area === "staff" ? "/admin/login" : "/login"
+          );
         }
-      });
+      }
+    }
+
+    loadSession();
 
     return () => {
       alive = false;
     };
   }, [area, router]);
+
+  // Prevent teachers from opening unauthorized dashboard pages by URL.
+  useEffect(() => {
+    if (
+      !user ||
+      area !== "staff" ||
+      user.role !== "TEACHER" ||
+      !permissionsReady
+    ) {
+      return;
+    }
+
+    const required = requiredPermissionForPath(pathname);
+
+    if (required === null) {
+      return;
+    }
+
+    const allowed =
+      required !== "ADMIN_ONLY" &&
+      required !== "UNKNOWN" &&
+      permissions.includes(required);
+
+    if (!allowed) {
+      const firstAllowedPage = teacherNav(permissions)[0]?.href;
+
+      router.replace(firstAllowedPage || "/admin/profile");
+    }
+  }, [
+    user,
+    area,
+    pathname,
+    permissions,
+    permissionsReady,
+    router,
+  ]);
 
   async function logout() {
     await api("/auth/logout", { method: "POST" }).catch(() => {});
@@ -651,7 +922,7 @@ export default function Shell({
     router.refresh();
   }
 
-  if (!user) {
+  if (!user || (area === "staff" && !permissionsReady)) {
     return (
       <div
         style={{
@@ -683,7 +954,11 @@ export default function Shell({
           {children}
         </StudentShell>
       ) : (
-        <StaffShell user={user} logout={logout}>
+        <StaffShell
+          user={user}
+          logout={logout}
+          permissions={permissions}
+        >
           {children}
         </StaffShell>
       )}
