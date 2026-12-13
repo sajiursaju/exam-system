@@ -1,8 +1,7 @@
-// app/tutorials/[category]/page.tsx
+﻿// app/tutorials/[category]/page.tsx
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Navbar from "@/components/landing/Navbar";
 import { getCategory } from "@/lib/tutorialData";
 
 export default async function SyllabusPage({
@@ -14,17 +13,16 @@ export default async function SyllabusPage({
   const { category: slug } = await params;
   const category = getCategory(slug);
 
-  // Unknown slug (e.g. /tutorials/abc) → show the 404 page
+  // Unknown slug (e.g. /tutorials/abc) â†’ show the 404 page
   if (!category) notFound();
 
   const totalMarks = category.subjects.reduce((sum, s) => sum + (s.marks ?? 0), 0);
 
   return (
     <>
-      <Navbar />
       <main className="mx-auto max-w-5xl px-4 py-10">
         <Link href="/tutorials" className="text-sm font-medium text-indigo-600 hover:underline">
-          ← All categories
+          â† All categories
         </Link>
 
         {/* Header + Buy button */}
@@ -46,7 +44,7 @@ export default async function SyllabusPage({
             href={`/tutorials/${category.slug}/packages`}
             className="rounded-xl bg-indigo-600 px-8 py-3 text-center text-lg font-bold text-white shadow hover:bg-indigo-700"
           >
-            🛒 Buy Course
+            ðŸ›’ Buy Course
           </Link>
         </div>
 
@@ -83,10 +81,11 @@ export default async function SyllabusPage({
             href={`/tutorials/${category.slug}/packages`}
             className="inline-block rounded-xl bg-indigo-600 px-10 py-3 text-lg font-bold text-white shadow hover:bg-indigo-700"
           >
-            🛒 Buy Course
+            ðŸ›’ Buy Course
           </Link>
         </div>
       </main>
     </>
   );
 }
+

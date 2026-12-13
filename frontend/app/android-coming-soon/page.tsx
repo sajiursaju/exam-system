@@ -1,10 +1,8 @@
 import Link from "next/link";
-import Navbar from "@/components/landing/Navbar";
 
 export default function AndroidComingSoonPage() {
   return (
     <>
-      <Navbar />
       <main style={{
         minHeight: "100vh",
         background: "linear-gradient(135deg, #020617 0%, #0f172a 50%, #0d2d1a 100%)",

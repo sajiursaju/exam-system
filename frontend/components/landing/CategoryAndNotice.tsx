@@ -49,8 +49,9 @@ export default function CategoryAndNotice() {
       try {
         setLoading(true);
         setError(false);
-        const API_URL = process.env.NEXT_PUBLIC_API_URL;
-        if (!API_URL) throw new Error("API URL is not configured");
+        const API_URL =
+          process.env.NEXT_PUBLIC_API_URL ||
+          "https://mrexammentormainul.com/api";
         const response = await fetch(
           `${API_URL.replace(/\/$/, "")}/notices/public`,
           { method: "GET", cache: "no-store" }

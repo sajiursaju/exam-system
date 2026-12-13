@@ -1,4 +1,4 @@
-const { z } = require("zod");
+﻿const { z } = require("zod");
 const prisma = require("../lib/prisma");
 const asyncHandler = require("../lib/asyncHandler");
 
@@ -57,7 +57,7 @@ exports.list = asyncHandler(async(req, res) => {
         where.status = status;
     }
 
-    const roles = ROLES.includes(role) ? [role] : ROLES;
+    const roles = ROLES.includes(role) ?[role] : ROLES;
 
     const results = await Promise.all(
         roles.map(async(r) => {

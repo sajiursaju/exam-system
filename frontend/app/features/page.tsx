@@ -1,7 +1,6 @@
 // app/features/page.tsx
 
 import Link from "next/link";
-import Navbar from "@/components/landing/Navbar";
 
 type Feature = {
   icon: string;
@@ -121,7 +120,6 @@ const features: Feature[] = [
 export default function FeaturesPage() {
   return (
     <>
-      <Navbar />
 
       <main className="min-h-screen bg-slate-50">
 

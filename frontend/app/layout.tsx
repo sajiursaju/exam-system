@@ -1,22 +1,17 @@
-import type { Metadata } from "next";
 import "./globals.css";
+import { LanguageProvider } from "@/lib/language-context";
+import LayoutShell from "@/components/landing/LayoutShell";
 
-export const metadata: Metadata = {
-  title: "Exam Portal",
-  description: "Online examination system",
-};
-
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col">
-        <div className="flex-1">
-          {children}
-        </div>
+      <head>
+        <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+      </head>
+      <body style={{ background: "var(--paper)", color: "var(--ink)", fontFamily: "'Hind Siliguri', system-ui, sans-serif" }}>
+        <LanguageProvider>
+          <LayoutShell>{children}</LayoutShell>
+        </LanguageProvider>
       </body>
     </html>
   );

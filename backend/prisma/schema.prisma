@@ -32,7 +32,30 @@ enum PaymentStatus {
   REJECTED
 }
 
-// ───────────── ACCOUNTS ─────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ BOOK SHOP ENUMS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+enum BookType {
+  PDF
+  PHYSICAL
+}
+
+enum BookOrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum BookPaymentMethod {
+  BKASH
+  NAGAD
+  ROCKET
+  SSLCOMMERZ
+  COD
+}
+
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ ACCOUNTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 model Admin {
   id           Int        @id @default(autoincrement())
@@ -98,11 +121,12 @@ model Student {
   attempts        ExamAttempt[]
   paymentRequests PaymentRequest[]
   examAccesses    ExamAccess[]
+  bookOrders      BookOrder[]
 
   @@map("students")
 }
 
-// ───────────── TEACHER PERMISSIONS ─────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ TEACHER PERMISSIONS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 model TeacherPermission {
   id          Int      @id @default(autoincrement())
@@ -115,7 +139,7 @@ model TeacherPermission {
   @@map("teacher_permissions")
 }
 
-// ───────────── EXAMS ─────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ EXAMS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 model Exam {
   id               Int      @id @default(autoincrement())
@@ -193,49 +217,60 @@ model StudentAnswer {
   @@unique([attemptId, questionId])
   @@map("student_answers")
 }
-
-// ───────────── STUDY MATERIALS ─────────────
+// ---------------- STUDY MATERIALS ----------------
 
 model Material {
   id       Int    @id @default(autoincrement())
   title    String @db.VarChar(200)
   category String @db.VarChar(100)
 
-  fileName     String @unique @map("file_name") @db.VarChar(100)
-  originalName String @map("original_name") @db.VarChar(255)
-  fileSize     Int    @map("file_size")
+  // NEW: PDF / VIDEO / OTHER
+  materialType String @default("PDF") @map("material_type") @db.VarChar(20)
+  // NEW: FILE / DRIVE
+  sourceType   String @default("FILE") @map("source_type") @db.VarChar(20)
+  // NEW: Google Drive link - null for FILE type
+  driveLink    String? @map("drive_link") @db.VarChar(1000)
+  driveFileId  String? @map("drive_file_id") @db.VarChar(100)
+
+  // OLD: Now optional - null for DRIVE type
+  fileName     String? @unique @map("file_name") @db.VarChar(100)
+  originalName String  @map("original_name") @db.VarChar(255)
+  fileSize     Int     @default(0) @map("file_size")
 
   createdAt DateTime @default(now()) @map("created_at")
 
   @@index([category, createdAt])
   @@map("materials")
 }
-// ───────────── NOTICE ─────────────
+
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ NOTICE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
 model Notice {
-  id          Int      @id @default(autoincrement())
-  title       String   @db.VarChar(200)
-  content     String   @db.Text
+  id      Int    @id @default(autoincrement())
+  title   String @db.VarChar(200)
+  content String @db.Text
 
-  category    String   @default("GENERAL") @db.VarChar(100)
-  targetExam  String   @default("ALL") @map("target_exam") @db.VarChar(100)
+  category   String @default("GENERAL") @db.VarChar(100)
+  targetExam String @default("ALL") @map("target_exam") @db.VarChar(100)
 
-  attachment  String?  @db.VarChar(500)
+  attachment     String? @db.VarChar(500)
   attachmentType String? @map("attachment_type") @db.VarChar(20)
 
-  isPublished Boolean  @default(false) @map("is_published")
-  isPinned    Boolean  @default(false) @map("is_pinned")
+  isPublished Boolean @default(false) @map("is_published")
+  isPinned    Boolean @default(false) @map("is_pinned")
 
-  publishAt   DateTime? @map("publish_at")
-  expiresAt   DateTime? @map("expires_at")
+  publishAt DateTime? @map("publish_at")
+  expiresAt DateTime? @map("expires_at")
 
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([isPublished, isPinned, createdAt])
   @@index([category, targetExam])
   @@map("notices")
 }
-// ───────────── PAYMENT SYSTEM ─────────────
+
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ PAYMENT SYSTEM â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 model PaymentSetting {
   id        Int      @id @default(autoincrement())
@@ -277,7 +312,7 @@ model ExamAccess {
   @@map("exam_accesses")
 }
 
-// ───────────── LIVE CLASS ─────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ LIVE CLASS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 model LiveClass {
   id        Int      @id @default(autoincrement())
@@ -289,4 +324,105 @@ model LiveClass {
 
   @@index([isActive, createdAt])
   @@map("live_classes")
+}
+
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ BOOK SHOP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// UPDATED: No Category. Only System PDF + Physical Book.
+// PDF is locked by BookOrderItem.downloadToken - no token = no PDF.
+
+model Book {
+  id          Int     @id @default(autoincrement())
+  title       String  @db.VarChar(200)
+  slug        String  @unique @db.VarChar(200)
+  author      String  @db.VarChar(100)
+  description String? @db.Text
+  coverImage  String? @map("cover_image") @db.VarChar(255)
+  category    String  @default("BCS") @db.VarChar(100)
+
+  // 2 SYSTEM - FREE Drive / PAID Server
+  system      String  @default("PAID") @db.VarChar(20)
+  driveLink   String? @map("drive_link") @db.VarChar(500)
+  driveFileId String? @map("drive_file_id") @db.VarChar(100)
+
+  // Prices in BDT - NULL = that type NOT offered
+  // pdfPrice = null -> No System PDF option
+  // physicalPrice = null -> No Physical Book option
+  pdfPrice      Int? @map("pdf_price")
+  physicalPrice Int? @map("physical_price")
+
+  // PDF file - PRIVATE, never in /public, never direct link
+  pdfFileName String? @map("pdf_file_name") @db.VarChar(255)
+  pdfFileSize Int?    @map("pdf_file_size")
+
+  // Physical book
+  stock    Int     @default(0)
+  isActive Boolean @default(true) @map("is_active")
+  isPublished Boolean @default(true) @map("is_published")
+
+  // Offer - Admin sets % wise, per book
+  discountPercent Int     @default(0) @map("discount_percent")
+  offerActive     Boolean @default(false) @map("offer_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  orderItems BookOrderItem[]
+
+  @@index([isActive, createdAt])
+  @@map("books")
+}
+
+model BookOrder {
+  id Int @id @default(autoincrement())
+
+  // Guest can buy too, Student can buy logged-in
+  studentId Int?    @map("student_id")
+  name      String  @db.VarChar(100)
+  phone     String  @db.VarChar(20)
+  email     String? @db.VarChar(150)
+
+  // Only for PHYSICAL
+  address     String? @db.Text
+  district    String? @db.VarChar(100)
+  courierName String? @map("courier_name") @db.VarChar(100)
+  trackingId  String? @map("tracking_id") @db.VarChar(100)
+
+  total         Int
+  status        BookOrderStatus   @default(PENDING)
+  paymentMethod BookPaymentMethod @map("payment_method")
+  transactionId String?           @map("transaction_id") @db.VarChar(100)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  student Student?        @relation(fields: [studentId], references: [id])
+  items   BookOrderItem[]
+
+  @@index([status, createdAt])
+  @@index([phone])
+  @@map("book_orders")
+}
+
+model BookOrderItem {
+  id      Int      @id @default(autoincrement())
+  orderId Int      @map("order_id")
+  bookId  Int      @map("book_id")
+  type    BookType
+  price   Int
+
+  // For PDF only - SECURE DOWNLOAD, this is the unlock
+  // Token is created ONLY when BookOrder.status = PAID
+  // No token / PENDING order = PDF locked, cannot see/download
+  downloadToken     String?   @unique @map("download_token") @db.VarChar(100)
+  downloadCount     Int       @default(0) @map("download_count")
+  downloadLimit     Int       @default(3) @map("download_limit")
+  downloadExpiresAt DateTime? @map("download_expires_at")
+  lastDownloadAt    DateTime? @map("last_download_at")
+
+  order BookOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  book  Book      @relation(fields: [bookId], references: [id])
+
+  @@index([orderId])
+  @@index([bookId, type])
+  @@map("book_order_items")
 }

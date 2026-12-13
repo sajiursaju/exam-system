@@ -1,4 +1,4 @@
-// backend/src/controllers/pdf.controller.js
+﻿// backend/src/controllers/pdf.controller.js
 const pdf = require("pdf-parse");
 const asyncHandler = require("../lib/asyncHandler");
 

@@ -1,6 +1,5 @@
-
+﻿
 import Link from "next/link";
-import Navbar from "@/components/landing/Navbar";
 import { categories, type Category } from "@/lib/tutorialData";
 
 function CategoryCard({ category }: { category: Category }) {
@@ -32,7 +31,7 @@ function CategoryCard({ category }: { category: Category }) {
         <span className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 transition-all duration-300 group-hover:bg-teal-600 group-hover:text-white">
           View syllabus
           <span className="transition-transform duration-300 group-hover:translate-x-1">
-            →
+            â†’
           </span>
         </span>
       </div>
@@ -46,7 +45,6 @@ export default function TutorialsPage() {
 
   return (
     <>
-      <Navbar />
 
       <main className="min-h-screen bg-slate-50">
         {/* Hero Section */}
@@ -58,7 +56,7 @@ export default function TutorialsPage() {
 
           <div className="relative mx-auto max-w-7xl px-4 py-16 text-center sm:py-20">
             <span className="inline-flex rounded-full border border-teal-300/30 bg-teal-300/10 px-4 py-2 text-sm font-semibold text-teal-200">
-              Learn • Practice • Succeed
+              Learn â€¢ Practice â€¢ Succeed
             </span>
 
             <h1 className="mt-6 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
@@ -83,7 +81,7 @@ export default function TutorialsPage() {
                 School & College
               </p>
               <h2 className="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                📚 Academic (Class 9-12)
+                ðŸ“š Academic (Class 9-12)
               </h2>
               <p className="mt-2 text-sm text-slate-500">
                 Explore academic subjects and learning resources.
@@ -104,7 +102,7 @@ export default function TutorialsPage() {
                 Career & Recruitment
               </p>
               <h2 className="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                💼 Govt Job Preparation
+                ðŸ’¼ Govt Job Preparation
               </h2>
               <p className="mt-2 text-sm text-slate-500">
                 Prepare for government job examinations with structured

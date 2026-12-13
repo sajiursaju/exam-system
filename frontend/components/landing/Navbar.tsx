@@ -1,14 +1,41 @@
-// frontend/components/landing/Navbar.tsx
-"use client";
-
+﻿"use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { siteConfig, navLinks } from "@/lib/siteConfig";
 import AuthButton from "@/components/landing/AuthButton";
+import { useLang } from "@/lib/language-context";
+
+const categories = [
+  { label: "Class 9-10", href: "/tutorials/class-9-10" },
+  { label: "HSC 11-12", href: "/tutorials/hsc-11-12" },
+  { label: "English", href: "/tutorials/english" },
+  { label: "Admission", href: "/tutorials/admission" },
+  { label: "Nursing", href: "/tutorials/nursing" },
+  { label: "Primary Teacher", href: "/tutorials/primary-teacher" },
+  { label: "BCS", href: "/tutorials/bcs" },
+  { label: "Bank Job", href: "/tutorials/bank-job" },
+  { label: "Niyogon", href: "/tutorials/niyogon" },
+  { label: "All Job Prep", href: "/tutorials/all-job-prep" },
+  { label: "Marine Engineering", href: "/tutorials/marine-engineering" },
+];
+
+const subMenus: Record<string, { label: string; href: string }[]> = {
+  Features: categories,
+  Tutorials: categories,
+  "Online Exams": categories,
+  Books: [
+    { label: "PDF Books", href: "/books" },
+    { label: "Physical Books", href: "/books" },
+    { label: "My Books", href: "/student/dashboard" },
+  ],
+};
 
 export default function Navbar() {
+  const { lang, setLang, t } = useLang();
   const [open, setOpen] = useState(false);
+  const [openMobile, setOpenMobile] = useState("");
   const [scrolled, setScrolled] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
 
   useEffect(() => {
     function onScroll() { setScrolled(window.scrollY > 10); }
@@ -16,173 +43,90 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  return (
-    <header style={{
-      position: "sticky", top: 0, zIndex: 50,
-      background: scrolled ? "rgba(255,255,255,0.97)" : "#fff",
-      borderBottom: "1.5px solid #e2e8f0",
-      boxShadow: scrolled ? "0 2px 20px rgba(0,0,0,0.08)" : "none",
-      backdropFilter: "blur(12px)",
-      transition: "box-shadow 0.2s ease",
-    }}>
-      <nav style={{
-        maxWidth: "1280px", // Increased from 1200px to give more room
-        margin: "0 auto",
-        padding: "0 24px", 
-        height: "72px", // Slightly taller for better breathing room
-        display: "flex", alignItems: "center",
-        justifyContent: "space-between", gap: "20px",
-      }}>
+  useEffect(() => {
+    function loadCart() {
+      try {
+        const raw = localStorage.getItem("book-cart");
+        const items = raw ? JSON.parse(raw) : [];
+        setCartCount(Array.isArray(items) ? items.length : 0);
+      } catch { setCartCount(0); }
+    }
+    loadCart();
+    window.addEventListener("storage", loadCart);
+    window.addEventListener("cart-updated", loadCart);
+    return () => {
+      window.removeEventListener("storage", loadCart);
+      window.removeEventListener("cart-updated", loadCart);
+    };
+  }, []);
 
-        {/* ── Logo ── */}
-        <Link href="/" style={{ textDecoration: "none", flexShrink: 0, display: "flex", alignItems: "center", gap: "12px" }}>
-          <div style={{
-            width: "40px", height: "40px",
-            background: "linear-gradient(135deg, #0d5c5c, #0f766e)",
-            borderRadius: "12px",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            boxShadow: "0 4px 12px rgba(13,92,92,0.35)",
-          }}>
-            <span style={{ fontSize: "22px", fontFamily: "serif", fontWeight: 900, color: "#fff" }}>M</span>
-          </div>
-          <div style={{ lineHeight: 1.2, whiteSpace: "nowrap" }}>
-            <div style={{
-              fontSize: "18px", fontWeight: 800,
-              color: "#0d5c5c", fontFamily: "serif",
-              letterSpacing: "-0.3px",
-            }}>
-              Mr Exam Mentor Mainul
-            </div>
-            {/* Tagline removed from here to save space */}
+  const allLinks = navLinks.some((l) => l.label === "Books") ? navLinks : [...navLinks, { label: "Books", href: "/books" }];
+
+  return (
+    <header className="tn-nav" style={{ background: scrolled ? "rgba(255,255,255,0.97)" : "#fff", boxShadow: scrolled ? "0 2px 20px rgba(0,0,0,0.08)" : "none" }}>
+      <nav className="tn-nav-inner">
+        <Link href="/" className="tn-logo" style={{ marginRight: 8, flex: "1 1 auto", minWidth: 0, overflow: "hidden" }}>
+          <div className="tn-logo-mark" style={{ flexShrink: 0 }}>M</div>
+          <div className="tn-logo-text" style={{ minWidth: 0 }}>
+            <span style={{ fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "block" }}>Mr Exam Mentor Mainul</span>
+            <small style={{ display: "block" }}>Exam - Books - Live Class</small>
           </div>
         </Link>
 
-        {/* ── Desktop Nav Links ── */}
-        <ul style={{
-          display: "flex", alignItems: "center", gap: "2px", // Tighter gap
-          listStyle: "none", margin: 0, padding: 0,
-          flexWrap: "nowrap", // Ensure links stay on one line
-        }} className="desktop-nav">
-          {navLinks.map((l) => (
-            <li key={l.label}>
-              <Link href={l.href} style={{
-                padding: "8px 12px", borderRadius: "8px",
-                fontSize: "14px", fontWeight: 500,
-                color: "#475569", textDecoration: "none",
-                transition: "background 0.15s, color 0.15s",
-                display: "block",
-                whiteSpace: "nowrap", // CRITICAL FIX: Stops 2-line wrapping
-              }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLAnchorElement).style.background = "#f0fdfa";
-                  (e.currentTarget as HTMLAnchorElement).style.color = "#0d5c5c";
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLAnchorElement).style.background = "transparent";
-                  (e.currentTarget as HTMLAnchorElement).style.color = "#475569";
-                }}
-              >
-                {l.label}
-              </Link>
-            </li>
-          ))}
+        <ul className="desktop-nav tn-nav-links">
+          {allLinks.map((l) => {
+            const sub = subMenus[l.label];
+            if (!sub) return <li key={l.label}><Link href={l.href}>{l.label}</Link></li>;
+            return (
+              <li key={l.label} className="tn-has-sub">
+                <Link href={l.href}>{l.label} <span className="tn-arrow">v</span></Link>
+                <div className="tn-dropdown">{sub.map((s) => <Link key={s.label} href={s.href}>{s.label}</Link>)}</div>
+              </li>
+            );
+          })}
         </ul>
 
-        {/* ── Desktop Buttons ── */}
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", flexShrink: 0 }} className="desktop-nav">
-          <Link href="/#demo" style={{
-            padding: "9px 16px", borderRadius: "9px",
-            border: "1.5px solid #0d5c5c",
-            fontSize: "14px", fontWeight: 600,
-            color: "#0d5c5c", textDecoration: "none",
-            transition: "all 0.15s",
-            display: "inline-block",
-            whiteSpace: "nowrap", // Keep button text on one line
-            height: "40px", // Force height to match AuthButton
-            alignItems: "center", justifyContent: "center",
-            lineHeight: "22px"
-          }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLAnchorElement).style.background = "#f0fdfa";
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLAnchorElement).style.background = "transparent";
-            }}
-          >
-            🎬 Request Demo
-          </Link>
-          <AuthButton className="rounded-xl bg-gradient-to-r from-teal-600 to-teal-700 px-4 py-2 text-sm font-semibold text-white hover:from-teal-700 hover:to-teal-800 transition-all shadow-sm h-[40px] flex items-center justify-center whitespace-nowrap" />
+        <div className="desktop-nav tn-nav-actions">
+          <button type="button" onClick={() => setLang(lang === "en" ? "bn" : "en")} className="tn-btn tn-btn-ghost tn-btn-sm" style={{ minWidth: 52 }}>{t.langBtn}</button>
+          <Link href="/cart" className="tn-btn tn-btn-ghost tn-btn-sm tn-cart-btn">Cart {cartCount > 0 && <span className="tn-cart-badge">{cartCount}</span>}</Link>
+          <AuthButton className="tn-btn tn-btn-primary tn-btn-sm" />
         </div>
 
-        {/* ── Mobile Hamburger ── */}
-        <button
-          onClick={() => setOpen(!open)}
-          style={{
-            background: "none", border: "1.5px solid #e2e8f0",
-            borderRadius: "8px", padding: "8px 12px",
-            fontSize: "18px", cursor: "pointer", color: "#475569",
-          }}
-          className="mobile-only"
-          aria-label="Toggle menu"
-        >
-          {open ? "✕" : "☰"}
-        </button>
+        <div className="mobile-only" style={{ display: "flex", gap: 4, alignItems: "center", marginLeft: "auto", flexShrink: 0 }}>
+          <button type="button" onClick={() => setLang(lang === "en" ? "bn" : "en")} className="tn-btn tn-btn-ghost tn-btn-sm" style={{ height: 32, padding: "0 8px", minWidth: 36, fontSize: 12, flexShrink: 0 }}>{t.langBtn}</button>
+          <Link href="/cart" className="tn-btn tn-btn-ghost tn-btn-sm" style={{ height: 32, padding: "0 8px", fontSize: 12, position: "relative", flexShrink: 0, whiteSpace: "nowrap" }}>{t.cart} {cartCount > 0 && <span className="tn-cart-badge">{cartCount}</span>}</Link>
+          <button onClick={() => setOpen(!open)} className="tn-hamburger" aria-label="Toggle menu" style={{ height: 32, padding: "0 8px", fontSize: 12, flexShrink: 0, whiteSpace: "nowrap" }}>{open ? "X" : t.menu}</button>
+        </div>
       </nav>
 
-      {/* ── Mobile Menu ── */}
-      {/* (Mobile menu remains unchanged) */}
       {open && (
-        <div style={{
-          borderTop: "1.5px solid #e2e8f0",
-          background: "#fff", padding: "12px 24px 20px",
-        }}>
-          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-            {navLinks.map((l) => (
-              <li key={l.label}>
-                <Link
-                  href={l.href}
-                  onClick={() => setOpen(false)}
-                  style={{
-                    display: "block", padding: "11px 12px",
-                    fontSize: "15px", color: "#334155",
-                    textDecoration: "none", borderRadius: "8px",
-                    fontWeight: 500,
-                  }}
-                >
-                  {l.label}
-                </Link>
-              </li>
-            ))}
+        <div className="tn-mobile-menu">
+          <ul>
+            {allLinks.map((l) => {
+              const sub = subMenus[l.label];
+              if (!sub) return <li key={l.label}><Link href={l.href} onClick={() => setOpen(false)}>{l.label}</Link></li>;
+              const isOpen = openMobile === l.label;
+              return (
+                <li key={l.label}>
+                  <button type="button" onClick={() => setOpenMobile(isOpen ? "" : l.label)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "transparent", border: 0, fontSize: 15, fontWeight: 600, cursor: "pointer", textAlign: "left" }}>
+                    {l.label}
+                    <span style={{ display: "inline-block", transition: "transform .2s", transform: isOpen ? "rotate(180deg)" : "rotate(0deg)" }}>v</span>
+                  </button>
+                  {isOpen && (
+                    <div style={{ paddingLeft: 16, paddingBottom: 8, display: "flex", flexDirection: "column" }}>
+                      {sub.map((s) => <Link key={s.label} href={s.href} onClick={() => setOpen(false)} style={{ padding: "9px 16px", fontSize: 14 }}>{s.label}</Link>)}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
-          <div style={{ display: "flex", gap: "10px", marginTop: "12px" }}>
-            <Link
-              href="/#demo"
-              onClick={() => setOpen(false)}
-              style={{
-                flex: 1, textAlign: "center",
-                padding: "11px", borderRadius: "9px",
-                border: "1.5px solid #0d5c5c",
-                fontSize: "14px", fontWeight: 600,
-                color: "#0d5c5c", textDecoration: "none",
-              }}
-            >
-              🎬 Request Demo
-            </Link>
-            <AuthButton className="flex-1 rounded-xl bg-teal-700 py-2.5 text-center text-sm font-semibold text-white" />
+          <div className="tn-mobile-actions" style={{ display: "flex", gap: 8, padding: 12 }}>
+            <Link href="/cart" onClick={() => setOpen(false)} className="tn-btn tn-btn-ghost" style={{ flex: 1, textAlign: "center" }}>{t.cart} {cartCount > 0 && `(${cartCount})`}</Link>
+            <AuthButton className="tn-btn tn-btn-primary" />
           </div>
         </div>
       )}
-
-      <style>{`
-        @media (max-width: 1100px) { /* Increased breakpoint slightly */
-          .desktop-nav { display: none !important; }
-          .mobile-only { display: block !important; }
-        }
-        @media (min-width: 1101px) {
-          .mobile-only { display: none !important; }
-          .desktop-nav { display: flex !important; }
-        }
-      `}</style>
     </header>
   );
 }

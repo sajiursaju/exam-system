@@ -2,7 +2,6 @@
 "use client";
 
 import { useState } from "react";
-import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 
 const faqs = [
@@ -58,7 +57,6 @@ export default function FAQPage() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <Navbar />
       
       <div className="mx-auto max-w-4xl px-6 py-24">
         <div className="text-center mb-16">

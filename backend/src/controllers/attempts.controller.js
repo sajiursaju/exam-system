@@ -1,5 +1,6 @@
-const { z } = require("zod");
+﻿const { z } = require("zod");
 const prisma = require("../lib/prisma");
+const { getSettings } = require("./payment.controller");
 const asyncHandler = require("../lib/asyncHandler");
 const { httpError, getOwnedExam } = require("../lib/exam-access");
 
@@ -96,6 +97,12 @@ exports.start = asyncHandler(async(req, res) => {
             );
         }
     } else {
+        // NEW: Exam Offer - if Admin turned ON offer for this exam, allow FREE, skip trial/payment.
+        const offerSettings = await getSettings();
+        const offerIds = (offerSettings.exam_offer_exam_ids || "").split(",").map(function(s) { return Number(s.trim()); }).filter(function(n) { return !!n; });
+        const isOfferExam = offerSettings.exam_offer_enabled === "true" && offerIds.includes(examId);
+
+
         // Check free trial or approved individual exam access.
         const trialActive = !!student.trialEndsAt &&
             new Date(student.trialEndsAt).getTime() > now.getTime();
@@ -116,7 +123,7 @@ exports.start = asyncHandler(async(req, res) => {
             hasPaidAccess = !!access;
         }
 
-        if (!trialActive && !hasPaidAccess) {
+        if (!isOfferExam && !trialActive && !hasPaidAccess) {
             throw httpError(
                 403,
                 "You need an active free trial or approved payment to access this exam", {
@@ -660,3 +667,4 @@ exports.exportCsv = asyncHandler(async(req, res) => {
     // BOM helps Excel display Bangla correctly.
     res.send("\uFEFF" + csv);
 });
+

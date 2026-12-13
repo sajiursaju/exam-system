@@ -1,7 +1,6 @@
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Navbar from "@/components/landing/Navbar";
 import { getCategory, getPackages } from "@/lib/tutorialData";
 
 export default async function PackagesPage({
@@ -17,7 +16,6 @@ export default async function PackagesPage({
 
   return (
     <>
-      <Navbar />
 
       <main className="min-h-screen bg-slate-50">
         {/* Hero Section */}

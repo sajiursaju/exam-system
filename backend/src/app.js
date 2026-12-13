@@ -27,7 +27,6 @@ app.use(
             if (!origin || allowedOrigins.includes(origin)) {
                 return callback(null, true);
             }
-
             return callback(
                 new Error(`CORS blocked this origin: ${origin}`)
             );
@@ -42,8 +41,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
 app.use(
-    "/api/uploads",
-    express.static(path.join(__dirname, "..", "uploads"))
+    "/api/uploads", express.static(path.join(__dirname, "..", "uploads"))
 );
 
 app.use(
@@ -74,6 +72,14 @@ app.use("/api/notices", require("./routes/notices.routes"));
 app.use("/api/payments", require("./routes/payment.routes"));
 app.use("/api/live-class", liveClassRoutes);
 
+// BOOK SHOP - FIXED
+// Same router on BOTH paths, otherwise /admin/books = Route not found
+// Your frontend Admin page calls /api/admin/books
+// Your client site calls /api/books
+app.use("/api/books", require("./routes/books.routes"));
+app.use("/api/admin/books", require("./routes/books.routes"));
+app.use("/api/book-orders", require("./routes/bookOrders.routes"));
+app.use("/api/admin/book-orders", require("./routes/bookOrders.routes"));
 app.use(notFound);
 app.use(errorHandler);
 

@@ -1,4 +1,4 @@
-// backend/src/controllers/auth.controller.js
+﻿// backend/src/controllers/auth.controller.js
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { z } = require("zod");

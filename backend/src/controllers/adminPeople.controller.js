@@ -1,4 +1,4 @@
-
+﻿
 const { z } = require("zod");
 const bcrypt = require("bcryptjs");
 
@@ -517,3 +517,4 @@ exports.updateTeacherPermissions = asyncHandler(async (req, res) => {
         updatedAt: record.updatedAt,
     });
 });
+

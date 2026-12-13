@@ -1,7 +1,6 @@
 // app/online-exams/page.tsx
 
 import Link from "next/link";
-import Navbar from "@/components/landing/Navbar";
 
 type ExamCard = {
   icon: string;
@@ -118,7 +117,6 @@ const exams: ExamCard[] = [
 export default function OnlineExamsPage() {
   return (
     <>
-      <Navbar />
 
       <main className="min-h-screen bg-[#f8fafc]">
         {/* Hero Section */}

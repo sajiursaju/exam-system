@@ -1,4 +1,4 @@
-// backend/src/controllers/exams.controller.js
+﻿// backend/src/controllers/exams.controller.js
 const { z } = require("zod");
 const prisma = require("../lib/prisma");
 const asyncHandler = require("../lib/asyncHandler");

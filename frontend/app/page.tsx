@@ -1,21 +1,17 @@
-import Navbar from "@/components/landing/Navbar";
 import Hero from "@/components/landing/Hero";
-import StatsBar from "@/components/landing/StatsBar";
+import BooksSection from "@/components/landing/BooksSection";
 import CategoryAndNotice from "@/components/landing/CategoryAndNotice";
 import Features from "@/components/landing/Features";
 import CtaBanner from "@/components/landing/CtaBanner";
-import Footer from "@/components/landing/Footer";
 
 export default function HomePage() {
   return (
-    <main>
-      <Navbar />
+    <>
       <Hero />
-      <StatsBar />
+      <BooksSection />
       <CategoryAndNotice />
       <Features />
       <CtaBanner />
-      <Footer />
-    </main>
+    </>
   );
 }
