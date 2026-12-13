@@ -6,8 +6,8 @@ import AuthButton from "@/components/landing/AuthButton";
 import { useLang } from "@/lib/language-context";
 
 const categories = [
-  { label: "Class 9-10", href: "/tutorials/class-9-10" },
-  { label: "HSC 11-12", href: "/tutorials/hsc-11-12" },
+  { label: "SSC (9-10)", href: "/tutorials/class-9-10" },
+  { label: "HSC (11-12)", href: "/tutorials/hsc-11-12" },
   { label: "English", href: "/tutorials/english" },
   { label: "Admission", href: "/tutorials/admission" },
   { label: "Nursing", href: "/tutorials/nursing" },
@@ -15,12 +15,15 @@ const categories = [
   { label: "BCS", href: "/tutorials/bcs" },
   { label: "Bank Job", href: "/tutorials/bank-job" },
   { label: "Niyogon", href: "/tutorials/niyogon" },
-  { label: "All Job Prep", href: "/tutorials/all-job-prep" },
+  { label: "All Job Preparation", href: "/tutorials/all-job-prep" },
   { label: "Marine Engineering", href: "/tutorials/marine-engineering" },
+  { label: "AI & Software Development", href: "/tutorials/ai-software-development" },
+  { label: "Other / General", href: "/tutorials/other-general" },
 ];
 
 const subMenus: Record<string, { label: string; href: string }[]> = {
   Features: categories,
+  Courses: categories,
   Tutorials: categories,
   "Online Exams": categories,
   Books: [
@@ -48,45 +51,59 @@ export default function Navbar() {
       try {
         const raw = localStorage.getItem("book-cart");
         const items = raw ? JSON.parse(raw) : [];
-        setCartCount(Array.isArray(items) ? items.length : 0);
+        if (!Array.isArray(items)) { setCartCount(0); return; }
+        // FIX: sum qty, not items.length
+        // Supports: qty / quantity / count / 1
+        const total = items.reduce((sum: number, it: any) => {
+          const q = Number(it?.qty ?? it?.quantity ?? it?.count ?? 1);
+          return sum + (isNaN(q) ? 1 : q);
+        }, 0);
+        setCartCount(total);
       } catch { setCartCount(0); }
     }
     loadCart();
     window.addEventListener("storage", loadCart);
     window.addEventListener("cart-updated", loadCart);
+    window.addEventListener("focus", loadCart);
     return () => {
       window.removeEventListener("storage", loadCart);
       window.removeEventListener("cart-updated", loadCart);
+      window.removeEventListener("focus", loadCart);
     };
   }, []);
 
-  const allLinks = navLinks.some((l) => l.label === "Books") ? navLinks : [...navLinks, { label: "Books", href: "/books" }];
+  const renamedLinks = navLinks.map((l) =>
+    l.label === "Tutorials" ? { ...l, label: "Courses" } : l
+  );
+  const allLinks = renamedLinks.some((l) => l.label === "Books") ? renamedLinks : [...renamedLinks, { label: "Books", href: "/books" }];
 
   return (
-    <header className="tn-nav" style={{ background: scrolled ? "rgba(255,255,255,0.97)" : "#fff", boxShadow: scrolled ? "0 2px 20px rgba(0,0,0,0.08)" : "none" }}>
-      <nav className="tn-nav-inner">
-        <Link href="/" className="tn-logo" style={{ marginRight: 8, flex: "1 1 auto", minWidth: 0, overflow: "hidden" }}>
-          <div className="tn-logo-mark" style={{ flexShrink: 0 }}>M</div>
-          <div className="tn-logo-text" style={{ minWidth: 0 }}>
-            <span style={{ fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "block" }}>Mr Exam Mentor Mainul</span>
-            <small style={{ display: "block" }}>Exam - Books - Live Class</small>
+    <header className="tn-nav" style={{ background: scrolled ? "rgba(11,18,32,0.97)" : "#0B1220", boxShadow: scrolled ? "0 2px 20px rgba(0,0,0,0.4)" : "none" }}>
+      <nav className="tn-nav-inner" style={{ maxWidth: 1200, margin: "0 auto", padding: "0 20px", height: 64, display: "flex", alignItems: "center", gap: 28 }}>
+        <Link href="/" className="tn-logo" style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0, textDecoration: "none", marginRight: 4 }}>
+          <div className="tn-logo-mark" style={{ flexShrink: 0, width: 38, height: 38, borderRadius: 10, background: "#2dd4bf", color: "#0B1220", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 20 }}>M</div>
+          <div className="tn-logo-text" style={{ lineHeight: 1.2 }}>
+            <span style={{ fontSize: 15, fontWeight: 800, whiteSpace: "nowrap", display: "block", color: "#7DD3C0" }}>Mr Exam Mentor Mainul</span>
+            <small style={{ display: "block", fontSize: 11, color: "#94a3b8", whiteSpace: "nowrap" }}>Exam - Books - Live Class</small>
           </div>
         </Link>
 
-        <ul className="desktop-nav tn-nav-links">
+        <div style={{ flex: 1 }} />
+
+        <ul className="desktop-nav tn-nav-links" style={{ display: "flex", alignItems: "center", gap: 4, margin: 0, padding: 0, listStyle: "none" }}>
           {allLinks.map((l) => {
             const sub = subMenus[l.label];
-            if (!sub) return <li key={l.label}><Link href={l.href}>{l.label}</Link></li>;
+            if (!sub) return <li key={l.label}><Link href={l.href} style={{ padding: "8px 12px", fontSize: 14, color: "#fff", textDecoration: "none", whiteSpace: "nowrap" }}>{l.label}</Link></li>;
             return (
               <li key={l.label} className="tn-has-sub">
-                <Link href={l.href}>{l.label} <span className="tn-arrow">v</span></Link>
+                <Link href={l.href} style={{ padding: "8px 12px", fontSize: 14, color: "#fff", textDecoration: "none", whiteSpace: "nowrap" }}>{l.label} <span className="tn-arrow">v</span></Link>
                 <div className="tn-dropdown">{sub.map((s) => <Link key={s.label} href={s.href}>{s.label}</Link>)}</div>
               </li>
             );
           })}
         </ul>
 
-        <div className="desktop-nav tn-nav-actions">
+        <div className="desktop-nav tn-nav-actions" style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
           <button type="button" onClick={() => setLang(lang === "en" ? "bn" : "en")} className="tn-btn tn-btn-ghost tn-btn-sm" style={{ minWidth: 52 }}>{t.langBtn}</button>
           <Link href="/cart" className="tn-btn tn-btn-ghost tn-btn-sm tn-cart-btn">Cart {cartCount > 0 && <span className="tn-cart-badge">{cartCount}</span>}</Link>
           <AuthButton className="tn-btn tn-btn-primary tn-btn-sm" />
@@ -95,7 +112,7 @@ export default function Navbar() {
         <div className="mobile-only" style={{ display: "flex", gap: 4, alignItems: "center", marginLeft: "auto", flexShrink: 0 }}>
           <button type="button" onClick={() => setLang(lang === "en" ? "bn" : "en")} className="tn-btn tn-btn-ghost tn-btn-sm" style={{ height: 32, padding: "0 8px", minWidth: 36, fontSize: 12, flexShrink: 0 }}>{t.langBtn}</button>
           <Link href="/cart" className="tn-btn tn-btn-ghost tn-btn-sm" style={{ height: 32, padding: "0 8px", fontSize: 12, position: "relative", flexShrink: 0, whiteSpace: "nowrap" }}>{t.cart} {cartCount > 0 && <span className="tn-cart-badge">{cartCount}</span>}</Link>
-          <button onClick={() => setOpen(!open)} className="tn-hamburger" aria-label="Toggle menu" style={{ height: 32, padding: "0 8px", fontSize: 12, flexShrink: 0, whiteSpace: "nowrap" }}>{open ? "X" : t.menu}</button>
+          <button onClick={() => setOpen(!open)} className="tn-hamburger" aria-label="Toggle menu" style={{ height: 32, padding: "0 8px", fontSize: 12, flexShrink: 0, whiteSpace: "nowrap", color: "#fff" }}>{open ? "X" : t.menu}</button>
         </div>
       </nav>
 
@@ -108,13 +125,13 @@ export default function Navbar() {
               const isOpen = openMobile === l.label;
               return (
                 <li key={l.label}>
-                  <button type="button" onClick={() => setOpenMobile(isOpen ? "" : l.label)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "transparent", border: 0, fontSize: 15, fontWeight: 600, cursor: "pointer", textAlign: "left" }}>
+                  <button type="button" onClick={() => setOpenMobile(isOpen ? "" : l.label)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "transparent", border: 0, fontSize: 15, fontWeight: 600, cursor: "pointer", textAlign: "left", color: "#fff" }}>
                     {l.label}
-                    <span style={{ display: "inline-block", transition: "transform .2s", transform: isOpen ? "rotate(180deg)" : "rotate(0deg)" }}>v</span>
+                    <span style={{ display: "inline-block", transition: "transform .2s", transform: isOpen ? "rotate(180deg)" : "rotate(0deg)", color: "#7DD3C0" }}>v</span>
                   </button>
                   {isOpen && (
                     <div style={{ paddingLeft: 16, paddingBottom: 8, display: "flex", flexDirection: "column" }}>
-                      {sub.map((s) => <Link key={s.label} href={s.href} onClick={() => setOpen(false)} style={{ padding: "9px 16px", fontSize: 14 }}>{s.label}</Link>)}
+                      {sub.map((s) => <Link key={s.label} href={s.href} onClick={() => setOpen(false)} style={{ padding: "9px 16px", fontSize: 14, color: "#cbd5e1" }}>{s.label}</Link>)}
                     </div>
                   )}
                 </li>

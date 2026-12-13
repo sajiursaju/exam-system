@@ -1,22 +1,30 @@
 const express = require("express");
 const { requireAuth } = require("../middleware/auth");
 const {
-  submitPayment, getMyPayments, getMyExamAccesses,
-  getTrialStatus, startFreeTrial,
-  getAllPayments, approvePayment, rejectPayment,
-  getPaymentStats, getPaymentSettings, updatePaymentSettings, getRevenue,
+    submitPayment,
+    getMyPayments,
+    getMyExamAccesses,
+    getTrialStatus,
+    startFreeTrial,
+    getAllPayments,
+    approvePayment,
+    rejectPayment,
+    getPaymentStats,
+    getPaymentSettings,
+    updatePaymentSettings,
+    getRevenue,
 } = require("../controllers/payment.controller");
 const router = express.Router();
 
 const requireStudent = (req, res, next) => {
-  const role = String((req.user && req.user.role) || "").toUpperCase();
-  if (role !== "STUDENT") return res.status(403).json({ message: "Students only" });
-  next();
+    const role = String((req.user && req.user.role) || "").toUpperCase();
+    if (role !== "STUDENT") return res.status(403).json({ message: "Students only" });
+    next();
 };
 const requireAdmin = (req, res, next) => {
-  const role = String((req.user && req.user.role) || "").toUpperCase();
-  if (role !== "ADMIN") return res.status(403).json({ message: "Admins only" });
-  next();
+    const role = String((req.user && req.user.role) || "").toUpperCase();
+    if (role !== "ADMIN") return res.status(403).json({ message: "Admins only" });
+    next();
 };
 
 // Public - Cart uses this, no login needed

@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const path = require("path");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -80,7 +80,7 @@ app.use("/api/books", require("./routes/books.routes"));
 app.use("/api/admin/books", require("./routes/books.routes"));
 app.use("/api/book-orders", require("./routes/bookOrders.routes"));
 app.use("/api/admin/book-orders", require("./routes/bookOrders.routes"));
-app.use(notFound);
+app.use("/api/orders", require("./routes/bookOrders.routes"));
 app.use(errorHandler);
 
 module.exports = app;

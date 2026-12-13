@@ -1,4 +1,4 @@
-﻿// src/controllers/bookOrders.controller.js
+// src/controllers/bookOrders.controller.js
 const prisma = require("../lib/prisma");
 const asyncHandler = require("../lib/asyncHandler");
 const crypto = require("crypto");
@@ -15,22 +15,46 @@ function calcPrice(book, type) {
 }
 
 const createBookOrder = asyncHandler(async(req, res) => {
-    const { bookId, type, name, phone, email, address, district, paymentMethod, transactionId } = req.body;
+    const { bookId, type, name, phone, email, address, district, paymentMethod } = req.body;
+    const transactionId = req.body.transactionId || req.body.trxId || null;
+    const itemsInput = req.body.items || null;
 
-    if (!bookId || !type || !name || !phone || !paymentMethod) {
+    if (!phone || !paymentMethod) {
         return res.status(400).json({ success: false, message: "Missing required fields" });
     }
 
-    const book = await prisma.book.findUnique({ where: { id: Number(bookId) } });
-    if (!book) return res.status(404).json({ success: false, message: "Book not found" });
-    if (!book.isActive) return res.status(400).json({ success: false, message: "Book is not available" });
+    let rawItems = [];
+    if (Array.isArray(itemsInput) && itemsInput.length > 0) {
+        rawItems = itemsInput.map((it) => ({
+            bookId: Number(it.bookId || it.book?.id || it.id),
+            type: it.type,
+            qty: it.type === "PDF" ? 1 : Math.max(1, Math.floor(Number(it.qty || it.quantity || 1))),
+        }));
+    } else if (bookId && type) {
+        rawItems = [{
+            bookId: Number(bookId),
+            type,
+            qty: type === "PDF" ? 1 : Math.max(1, Math.floor(Number(req.body.qty || req.body.quantity || 1))),
+        }];
+    } else {
+        return res.status(400).json({ success: false, message: "Missing required fields" });
+    }
 
-    const price = calcPrice(book, type);
-    if (!price) return res.status(400).json({ success: false, message: `${type} version not available` });
-
-    if (type === "PHYSICAL") {
-        if (!address) return res.status(400).json({ success: false, message: "Address required for printed book" });
-        if (book.stock <= 0) return res.status(400).json({ success: false, message: "Out of stock" });
+    let total = 0;
+    const pricedItems = [];
+    for (const ri of rawItems) {
+        if (!ri.bookId || !ri.type) return res.status(400).json({ success: false, message: "Missing required fields" });
+        const book = await prisma.book.findUnique({ where: { id: ri.bookId } });
+        if (!book) return res.status(404).json({ success: false, message: "Book not found" });
+        if (!book.isActive) return res.status(400).json({ success: false, message: "Book is not available" });
+        const price = calcPrice(book, ri.type);
+        if (!price) return res.status(400).json({ success: false, message: `${ri.type} version not available` });
+        if (ri.type === "PHYSICAL") {
+            if (!address) return res.status(400).json({ success: false, message: "Address required for printed book" });
+            if (book.stock < ri.qty) return res.status(400).json({ success: false, message: `Only ${book.stock} in stock for ${book.title}, you asked for ${ri.qty}` });
+        }
+        total += price * ri.qty;
+        pricedItems.push({ bookId: book.id, type: ri.type, price, qty: ri.qty });
     }
 
     let studentId = null;
@@ -38,38 +62,45 @@ const createBookOrder = asyncHandler(async(req, res) => {
         studentId = req.user.id;
     }
 
-    // UPDATED: No token on PENDING. Token only on PAID.
+    // NO qty in Prisma - expand Physical qty 3 into 3 items, each 1 copy
+    const dbItems = [];
+    for (const pi of pricedItems) {
+        for (let i = 0; i < pi.qty; i++) {
+            dbItems.push({
+                bookId: pi.bookId,
+                type: pi.type,
+                price: pi.price,
+                downloadToken: null,
+                downloadExpiresAt: null,
+                downloadLimit: 3,
+            });
+        }
+    }
+
     const order = await prisma.bookOrder.create({
         data: {
             studentId,
-            name,
+            name: name || "Student",
             phone,
             email: email || null,
             address: address || null,
             district: district || null,
-            total: price,
+            total,
             paymentMethod,
             transactionId: transactionId || null,
             status: "PENDING",
-            items: {
-                create: [{
-                    bookId: book.id,
-                    type,
-                    price,
-                    downloadToken: null,
-                    downloadExpiresAt: null,
-                    downloadLimit: 3,
-                }],
-            },
+            items: { create: dbItems },
         },
         include: { items: true },
     });
 
-    if (type === "PHYSICAL") {
-        await prisma.book.update({ where: { id: book.id }, data: { stock: { decrement: 1 } } });
+    for (const pi of pricedItems) {
+        if (pi.type === "PHYSICAL") {
+            await prisma.book.update({ where: { id: pi.bookId }, data: { stock: { decrement: pi.qty } } });
+        }
     }
 
-    res.status(201).json({ success: true, orderId: order.id, total: price });
+    res.status(201).json({ success: true, orderId: order.id, total, items: pricedItems });
 });
 
 const getMyBookOrders = asyncHandler(async(req, res) => {
@@ -78,7 +109,6 @@ const getMyBookOrders = asyncHandler(async(req, res) => {
         orderBy: { createdAt: "desc" },
         include: { items: { include: { book: true } } },
     });
-    // Hide token if not PAID - frontend must not see locked token
     const safe = orders.map((o) => ({
         ...o,
         items: o.items.map((it) => ({
@@ -107,8 +137,6 @@ const updateBookOrderStatus = asyncHandler(async(req, res) => {
     });
     if (!old) return res.status(404).json({ success: false, message: "Order not found" });
 
-    // UPDATED: PAID -> create token + 30 days expiry
-    // CANCELLED -> return stock for physical
     if (status === "PAID" && old.status !== "PAID") {
         for (const item of old.items) {
             if (item.type === "PDF" && !item.downloadToken) {
@@ -127,9 +155,9 @@ const updateBookOrderStatus = asyncHandler(async(req, res) => {
     if (status === "CANCELLED" && old.status !== "CANCELLED") {
         for (const item of old.items) {
             if (item.type === "PHYSICAL") {
+                // Each db item = 1 copy, so +1 per item
                 await prisma.book.update({ where: { id: item.bookId }, data: { stock: { increment: 1 } } });
             }
-            // Remove PDF token on cancel
             if (item.type === "PDF") {
                 await prisma.bookOrderItem.update({ where: { id: item.id }, data: { downloadToken: null } });
             }
@@ -158,7 +186,6 @@ const downloadBookPdf = asyncHandler(async(req, res) => {
 
     if (!item.book.pdfFileName) return res.status(404).json({ success: false, message: "PDF file not found" });
 
-    // UPDATED: Try both paths - your upload folder + private folder
     const p1 = path.join(__dirname, "..", "..", "private_uploads", "books", item.book.pdfFileName);
     const p2 = path.join(__dirname, "..", "..", "uploads", "pdfs", item.book.pdfFileName);
     const p3 = path.join(__dirname, "..", "..", "uploads", item.book.pdfFileName);
@@ -170,7 +197,6 @@ const downloadBookPdf = asyncHandler(async(req, res) => {
         data: { downloadCount: { increment: 1 }, lastDownloadAt: new Date() },
     });
 
-    // inline = view in browser, not forced download - safer, no direct save link
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `inline; filename="${item.book.slug}.pdf"`);
     res.setHeader("Cache-Control", "no-store");

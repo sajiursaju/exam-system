@@ -30,12 +30,13 @@ function adminNav(): NavItem[] {
     { label: "Dashboard", href: "/admin/dashboard", icon: "🏠" },
     { label: "Exams", href: "/admin/exams", icon: "📝" },
     { label: "Students", href: "/admin/students", icon: "🎓" },
-    { label: "Teachers", href: "/admin/teachers", icon: "👨🏫" },
+    { label: "Teachers", href: "/admin/teachers", icon: "🏫" },
     { label: "Live Class", href: "/admin/live-class", icon: "🎥" },
     { label: "Study Materials", href: "/admin/materials", icon: "📚" },
     { label: "Books", href: "/admin/books", icon: "📖" },
     { label: "Book Orders", href: "/admin/book-orders", icon: "🧾" },
     { label: "Notice Board", href: "/admin/notices", icon: "📢" },
+    { href: "/admin/revenue", label: "💰 Revenue" },
     { label: "Payments", href: "/admin/payments", icon: "💳" },
     { label: "Settings", href: "/admin/settings", icon: "⚙" },
   ];
@@ -84,13 +85,13 @@ function Avatar({ user, size = 32 }: { user: User; size?: number }) {
   return user.avatarUrl && !imgError ? (
     <img src={user.avatarUrl} alt={user.name} onError={() => setImgError(true)} style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover" }} />
   ) : (
-    <div style={{ width: size, height: size, borderRadius: "50%", background: "var(--accent)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.4 + "px", fontWeight: 700, flexShrink: 0 }}>
+    <div style={{ width: size, height: size, borderRadius: "50%", background: "#2dd4bf", color: "#0B1220", display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.4 + "px", fontWeight: 700, flexShrink: 0 }}>
       {getInitials(user.name)}
     </div>
   );
 }
 
-// ─── Student ───
+// ─── Student ─── DARK LIKE MAIN SITE
 function StudentShell({ user, logout, children }: { user: User; logout: () => void; children: React.ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -103,34 +104,34 @@ function StudentShell({ user, logout, children }: { user: User; logout: () => vo
     { label: "Profile", href: "/student/profile" },
   ];
   return (
-    <div style={{ minHeight: "100vh", background: "var(--paper)" }}>
-      <header style={{ background: "#fff", borderBottom: "1px solid var(--line)", position: "sticky", top: 0, zIndex: 50 }}>
+    <div style={{ minHeight: "100vh", background: "#0B1220", color: "#fff" }}>
+      <header style={{ background: "#0B1220", borderBottom: "1px solid rgba(125,211,192,.25)", position: "sticky", top: 0, zIndex: 50 }}>
         <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 20px", height: 60, display: "flex", alignItems: "center", gap: 24 }}>
           <Link href="/" style={{ textDecoration: "none", flexShrink: 0 }}>
-            <span style={{ fontSize: 18, fontWeight: 800, color: "var(--accent)", fontFamily: "Georgia,serif" }}>Mr Exam Mentor Mainul</span>
+            <span style={{ fontSize: 18, fontWeight: 800, color: "#fff", fontFamily: "Georgia,serif" }}>Mr Exam Mentor <span style={{ color: "#2dd4bf" }}>Mainul</span></span>
           </Link>
           <nav style={{ display: "flex", gap: 4, flex: 1 }} className="student-desktop-nav">
             {links.map(l => {
               const active = pathname === l.href.split("#")[0];
-              return <Link key={l.href} href={l.href} style={{ padding: "6px 14px", fontSize: 14, fontWeight: active ? 600 : 400, color: active ? "var(--accent)" : "var(--ink)", textDecoration: "none", borderRadius: 6, background: active ? "var(--accent-soft)" : "transparent" }}>{l.label}</Link>;
+              return <Link key={l.href} href={l.href} style={{ padding: "6px 14px", fontSize: 14, fontWeight: active ? 700 : 400, color: active ? "#2dd4bf" : "#cbd5e1", textDecoration: "none", borderRadius: 999, background: active ? "rgba(45,212,191,.15)" : "transparent" }}>{l.label}</Link>;
             })}
           </nav>
           <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-            <Link href="/student/profile" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", color: "var(--ink)" }}>
+            <Link href="/student/profile" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", color: "#fff" }}>
               <Avatar user={user} size={34} />
               <div className="student-desktop-nav" style={{ lineHeight: 1.2 }}>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{user.name}</div>
-                {user.targetExam && <div style={{ fontSize: 11, color: "var(--muted)" }}>{user.targetExam}</div>}
+                <div style={{ fontSize: 13, fontWeight: 600, color: "#fff" }}>{user.name}</div>
+                {user.targetExam && <div style={{ fontSize: 11, color: "#94a3b8" }}>{user.targetExam}</div>}
               </div>
             </Link>
-            <button onClick={logout} className="btn btn-sm">Logout</button>
-            <button onClick={() => setMenuOpen(!menuOpen)} className="student-mobile-menu-btn" style={{ background: "none", border: "none", fontSize: 22, cursor: "pointer", color: "var(--ink)", display: "none" }}>{menuOpen ? "✕" : "☰"}</button>
+            <button onClick={logout} style={{ padding: "7px 14px", fontSize: 13, fontWeight: 700, background: "transparent", border: "1px solid #475569", color: "#fff", borderRadius: 999, cursor: "pointer" }}>Logout</button>
+            <button onClick={() => setMenuOpen(!menuOpen)} className="student-mobile-menu-btn" style={{ background: "none", border: "none", fontSize: 22, cursor: "pointer", color: "#fff", display: "none" }}>{menuOpen ? "✕" : "☰"}</button>
           </div>
         </div>
         {menuOpen && (
-          <div className="student-mobile-menu" style={{ borderTop: "1px solid var(--line)", padding: "8px 20px 12px", display: "none", flexDirection: "column", gap: 2 }}>
-            {links.map(l => <Link key={l.href} href={l.href} onClick={() => setMenuOpen(false)} style={{ padding: "10px 12px", fontSize: 14, color: pathname === l.href.split("#")[0] ? "var(--accent)" : "var(--ink)", textDecoration: "none", borderRadius: 6, display: "block" }}>{l.label}</Link>)}
-            <button onClick={logout} style={{ marginTop: 8, padding: "10px 12px", fontSize: 14, color: "#b91c1c", background: "none", border: "none", cursor: "pointer", textAlign: "left", borderRadius: 6 }}>Logout</button>
+          <div className="student-mobile-menu" style={{ borderTop: "1px solid rgba(125,211,192,.25)", background: "#0B1220", padding: "8px 20px 12px", display: "none", flexDirection: "column", gap: 2 }}>
+            {links.map(l => <Link key={l.href} href={l.href} onClick={() => setMenuOpen(false)} style={{ padding: "10px 12px", fontSize: 14, color: pathname === l.href.split("#")[0] ? "#2dd4bf" : "#fff", textDecoration: "none", borderRadius: 8, display: "block" }}>{l.label}</Link>)}
+            <button onClick={logout} style={{ marginTop: 8, padding: "10px 12px", fontSize: 14, color: "#fda4af", background: "none", border: "none", cursor: "pointer", textAlign: "left", borderRadius: 6 }}>Logout</button>
           </div>
         )}
       </header>
@@ -140,47 +141,47 @@ function StudentShell({ user, logout, children }: { user: User; logout: () => vo
   );
 }
 
-// ─── Staff / Admin ───
+// ─── Staff / Admin ─── DARK HEADER TOO
 function StaffShell({ user, logout, children, permissions }: { user: User; logout: () => void; children: React.ReactNode; permissions: PermissionKey[] }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navItems = user.role === "ADMIN" ? adminNav() : teacherNav(permissions);
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "var(--paper)" }}>
-      <aside style={{ width: 240, flexShrink: 0, background: "#17201D", color: "#fff", display: "flex", flexDirection: "column", position: "sticky", top: 0, height: "100vh", overflowY: "auto" }} className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
-        <div style={{ padding: "24px 20px 16px", borderBottom: "1px solid #2A3833" }}>
+    <div style={{ display: "flex", minHeight: "100vh", background: "#0B1220", color: "#fff" }}>
+      <aside style={{ width: 240, flexShrink: 0, background: "#0B1220", color: "#fff", display: "flex", flexDirection: "column", position: "sticky", top: 0, height: "100vh", overflowY: "auto", borderRight: "1px solid rgba(125,211,192,.2)" }} className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
+        <div style={{ padding: "24px 20px 16px", borderBottom: "1px solid rgba(125,211,192,.2)" }}>
           <Link href="/admin/dashboard" style={{ textDecoration: "none" }}>
-            <div style={{ fontSize: 18, fontWeight: 700, color: "#fff", fontFamily: "Georgia,serif" }}>Mr Exam Mentor <span style={{ color: "#FF7A4D" }}>Mainul</span></div>
-            <div style={{ fontSize: 12, color: "#9AA8A3", marginTop: 2 }}>{user.role === "ADMIN" ? "Admin Panel" : "Teacher Panel"}</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: "#fff", fontFamily: "Georgia,serif" }}>Mr Exam Mentor <span style={{ color: "#2dd4bf" }}>Mainul</span></div>
+            <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>{user.role === "ADMIN" ? "Admin Panel" : "Teacher Panel"}</div>
           </Link>
         </div>
         <nav style={{ flex: 1, padding: "12px 0" }}>
           {navItems.map(item => {
             const active = pathname === item.href || (item.href !== "/admin/dashboard" && item.href !== "/admin/exams" && pathname.startsWith(item.href + "/"));
             return (
-              <Link key={item.href + item.label} href={item.href} onClick={() => setSidebarOpen(false)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 20px", fontSize: 14, fontWeight: active ? 600 : 400, color: active ? "#fff" : "#C5D0CC", background: active ? "var(--accent)" : "transparent", borderLeft: active ? "3px solid #FF7A4D" : "3px solid transparent", textDecoration: "none" }}>
+              <Link key={item.href + item.label} href={item.href} onClick={() => setSidebarOpen(false)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 20px", fontSize: 14, fontWeight: active ? 700 : 400, color: active ? "#fff" : "#cbd5e1", background: active ? "rgba(45,212,191,.15)" : "transparent", borderLeft: active ? "3px solid #2dd4bf" : "3px solid transparent", textDecoration: "none" }}>
                 <span>{item.icon}</span><span>{item.label}</span>
               </Link>
             );
           })}
         </nav>
-        <div style={{ padding: "16px 20px", borderTop: "1px solid #2A3833", display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ padding: "16px 20px", borderTop: "1px solid rgba(125,211,192,.2)", display: "flex", alignItems: "center", gap: 10 }}>
           <Avatar user={user} size={36} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user.name}</div>
-            <div style={{ fontSize: 11, color: "#9AA8A3", textTransform: "capitalize" }}>{user.role.toLowerCase()}</div>
+            <div style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#fff" }}>{user.name}</div>
+            <div style={{ fontSize: 11, color: "#94a3b8", textTransform: "capitalize" }}>{user.role.toLowerCase()}</div>
           </div>
         </div>
       </aside>
       <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-        <header style={{ background: "#fff", borderBottom: "1px solid var(--line)", padding: "12px 24px", display: "flex", alignItems: "center", gap: 12, position: "sticky", top: 0, zIndex: 10 }}>
-          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="hamburger-btn" style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, display: "none" }}>☰</button>
-          <span style={{ fontSize: 14, color: "var(--muted)" }}>Welcome back, <strong style={{ color: "var(--ink)" }}>{user.name}</strong></span>
+        <header style={{ background: "#0B1220", borderBottom: "1px solid rgba(125,211,192,.25)", padding: "12px 24px", display: "flex", alignItems: "center", gap: 12, position: "sticky", top: 0, zIndex: 10 }}>
+          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="hamburger-btn" style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, display: "none", color: "#fff" }}>☰</button>
+          <span style={{ fontSize: 14, color: "#94a3b8" }}>Welcome back, <strong style={{ color: "#fff" }}>{user.name}</strong></span>
           <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 12 }}>
             <Link href="/admin/profile" style={{ display: "flex", alignItems: "center", gap: 6, textDecoration: "none" }}>
-              <Avatar user={user} size={28} /><span className="hide-mobile" style={{ fontSize: 13, color: "var(--ink)", fontWeight: 500 }}>{user.name}</span>
+              <Avatar user={user} size={28} /><span className="hide-mobile" style={{ fontSize: 13, color: "#fff", fontWeight: 500 }}>{user.name}</span>
             </Link>
-            <button onClick={logout} className="btn btn-sm" style={{ color: "var(--bad)" }}>🚪 Logout</button>
+            <button onClick={logout} className="btn btn-sm" style={{ color: "#fda4af" }}>🚪 Logout</button>
           </div>
         </header>
         <main style={{ flex: 1, padding: "28px 32px", overflowY: "auto" }}>{children}</main>

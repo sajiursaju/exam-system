@@ -1,4 +1,3 @@
-// frontend/app/(auth)/login/page.tsx
 "use client";
 
 import { useState } from "react";
@@ -24,15 +23,12 @@ export default function LoginPage() {
       const { user } = await api<{ user: User }>("/auth/login", {
         body: { email, password },
       });
-
-      // ✅ Block admin and teacher from student login
       if (user.role !== "STUDENT") {
         await api("/auth/logout", { method: "POST" }).catch(() => {});
         setError("This page is for students only. Staff must use the admin login.");
         setBusy(false);
         return;
       }
-
       router.replace("/student/dashboard");
       router.refresh();
     } catch (err) {
@@ -42,116 +38,60 @@ export default function LoginPage() {
   }
 
   return (
-    <>
-      {/* Brand */}
-      <div style={{ textAlign: "center", marginBottom: "24px" }}>
-        <h1 style={{
-          fontSize: "28px", fontWeight: 900,
-          fontFamily: "serif", color: "var(--accent)",
-          lineHeight: 1.1, margin: 0,
-        }}>
-        Exam Portal
-        </h1>
-        <p style={{ fontSize: "13px", color: "var(--muted)", marginTop: "6px" }}>
-          Student login
-        </p>
-        <div style={{
-          display: "flex", alignItems: "center", gap: "10px",
-          margin: "14px auto 0", maxWidth: "180px",
-        }}>
-          <div style={{ flex: 1, height: "1px", background: "var(--line)" }} />
-          <span style={{ fontSize: "14px" }}>🎓</span>
-          <div style={{ flex: 1, height: "1px", background: "var(--line)" }} />
-        </div>
-      </div>
-
-      {/* Form */}
-      <form onSubmit={onSubmit} className="space-y-4">
-        <div>
-          <label className="label" htmlFor="email">Email address</label>
-          <input
-            id="email" type="email" required autoComplete="email"
-            className="input" placeholder="you@example.com"
-            value={email} onChange={(e) => setEmail(e.target.value)}
-          />
-        </div>
-
-        <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <label className="label" htmlFor="password">Password</label>
-            <Link href="/forgot-password" style={{
-              fontSize: "13px", fontWeight: 600,
-              color: "var(--accent)", textDecoration: "none",
-            }}>
-              Forgot password?
-            </Link>
+    <div style={{ minHeight: "100vh", margin: "-24px", padding: "32px 16px", background: "#0B1220", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ width: "100%", maxWidth: 440, background: "#10263A", border: "1px solid rgba(125,211,192,.25)", borderRadius: 20, padding: "32px 28px", boxShadow: "0 20px 60px rgba(0,0,0,.5)" }}>
+        <div style={{ textAlign: "center", marginBottom: 24 }}>
+          <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 60, height: 60, borderRadius: 18, background: "linear-gradient(135deg,#2dd4bf,#7DD3C0)", fontSize: 30, fontWeight: 900, color: "#0B1220" }}>M</div>
+          <h1 style={{ fontSize: 28, fontWeight: 900, color: "#fff", margin: "14px 0 0", lineHeight: 1.1 }}>Exam Portal</h1>
+          <p style={{ fontSize: 13, color: "#94a3b8", marginTop: 6 }}>Student login - Mr Exam Mentor Mainul</p>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "14px auto 0", maxWidth: 180 }}>
+            <div style={{ flex: 1, height: 1, background: "rgba(125,211,192,.3)" }} />
+            <span style={{ fontSize: 14 }}>🎓</span>
+            <div style={{ flex: 1, height: 1, background: "rgba(125,211,192,.3)" }} />
           </div>
-          <input
-            id="password" type="password" required autoComplete="current-password"
-            className="input" placeholder="Enter your password"
-            value={password} onChange={(e) => setPassword(e.target.value)}
-          />
         </div>
 
-        {error && (
-          <>
-            <Notice tone="bad">{error}</Notice>
-            {/* Show admin login link if staff tries here */}
-            {error.includes("admin login") && (
-              <div style={{ textAlign: "center" }}>
-                <Link href="/admin/login" style={{
-                  fontSize: "13px", fontWeight: 600,
-                  color: "var(--accent)", textDecoration: "underline",
-                }}>
-                  Go to Admin Login →
-                </Link>
-              </div>
-            )}
-          </>
-        )}
+        <div style={{ marginBottom: 16, padding: "10px 12px", borderRadius: 12, background: "rgba(45,212,191,.12)", border: "1px solid rgba(45,212,191,.4)", fontSize: 13, fontWeight: 600, color: "#7DD3C0", textAlign: "center" }}>
+          🎯 New? <Link href="/" style={{ color: "#fff", textDecoration: "underline" }}>Test Your Base - FREE Exam</Link>
+        </div>
 
-        <button
-          className="btn btn-primary w-full" disabled={busy}
-          style={{
-            padding: "12px", fontSize: "15px",
-            fontWeight: 600, marginTop: "8px",
-          }}
-        >
-          {busy ? "Signing in…" : "Sign in →"}
-        </button>
-      </form>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="email" style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#fff", marginBottom: 6 }}>Email address</label>
+            <input id="email" type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} style={{ width: "100%", padding: "12px 14px", borderRadius: 12, background: "#0B1220", border: "1px solid #334155", color: "#fff", fontSize: 15, outline: "none" }} />
+          </div>
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+              <label htmlFor="password" style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#fff", marginBottom: 6 }}>Password</label>
+              <Link href="/forgot-password" style={{ fontSize: 13, fontWeight: 700, color: "#2dd4bf", textDecoration: "none" }}>Forgot password?</Link>
+            </div>
+            <input id="password" type="password" required autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} style={{ width: "100%", padding: "12px 14px", borderRadius: 12, background: "#0B1220", border: "1px solid #334155", color: "#fff", fontSize: 15, outline: "none" }} />
+          </div>
+          {error && (
+            <>
+              <Notice tone="bad">{error}</Notice>
+              {error.includes("admin login") && (
+                <div style={{ textAlign: "center" }}><Link href="/admin/login" style={{ fontSize: 13, fontWeight: 700, color: "#2dd4bf" }}>Go to Admin Login →</Link></div>
+              )}
+            </>
+          )}
+          <button disabled={busy} style={{ width: "100%", padding: 13, fontSize: 15, fontWeight: 800, background: "#2dd4bf", color: "#0B1220", border: "none", borderRadius: 999, cursor: "pointer" }}>
+            {busy ? "Signing in…" : "Sign in →"}
+          </button>
+        </form>
 
-      {/* Divider */}
-      <div style={{
-        display: "flex", alignItems: "center",
-        gap: "12px", margin: "24px 0",
-      }}>
-        <div style={{ flex: 1, height: "1px", background: "var(--line)" }} />
-        <span style={{
-          fontSize: "11px", fontWeight: 600,
-          letterSpacing: "1.5px", textTransform: "uppercase",
-          color: "var(--muted)",
-        }}>
-          New here
-        </span>
-        <div style={{ flex: 1, height: "1px", background: "var(--line)" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "24px 0" }}>
+          <div style={{ flex: 1, height: 1, background: "#334155" }} />
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase", color: "#94a3b8" }}>New here</span>
+          <div style={{ flex: 1, height: 1, background: "#334155" }} />
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <Link href="/register" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", padding: 12, fontSize: 15, fontWeight: 700, borderRadius: 999, border: "1px solid #475569", color: "#fff", textDecoration: "none", background: "transparent" }}>Create a free account</Link>
+          <Link href="/admin/login" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", padding: 8, fontSize: 13, fontWeight: 600, color: "#94a3b8", textDecoration: "none" }}>Staff? Go to Admin Login →</Link>
+          <Link href="/" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", padding: 8, fontSize: 13, fontWeight: 600, color: "#94a3b8", textDecoration: "none" }}>← Back to Home</Link>
+        </div>
       </div>
-
-      {/* Register + Admin login links */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-        <Link href="/register" style={{
-          display: "flex", alignItems: "center", justifyContent: "center",
-          width: "100%", padding: "11px", fontSize: "15px",
-          fontWeight: 600, borderRadius: "8px",
-          border: "1px solid var(--line)",
-          color: "var(--fg)", textDecoration: "none",
-          background: "transparent", textAlign: "center",
-        }}>
-          Create a free account
-        </Link>
-
-      
-      </div>
-    </>
+    </div>
   );
 }

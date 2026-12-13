@@ -18,4 +18,8 @@ router.get("/my", requireAuth, getMyBookOrders);
 router.get("/", requireAuth, requireRole("ADMIN"), getAllBookOrders);
 router.patch("/:id/status", requireAuth, requireRole("ADMIN"), updateBookOrderStatus);
 
+router.patch("/:id", requireAuth, requireRole("ADMIN"), updateBookOrderStatus);
+router.put("/:id", requireAuth, requireRole("ADMIN"), updateBookOrderStatus);
+router.put("/:id/status", requireAuth, requireRole("ADMIN"), updateBookOrderStatus);
+
 module.exports = router;

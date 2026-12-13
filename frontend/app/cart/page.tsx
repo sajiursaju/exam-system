@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -22,6 +22,7 @@ type CartItem = {
 export default function CartPage() {
   const router = useRouter();
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [payment, setPayment] = useState<"BKASH" | "NAGAD" | "CASH">("BKASH");
@@ -94,15 +95,21 @@ export default function CartPage() {
   async function checkout() {
     setError("");
     if (cart.length === 0) { setError("Cart is empty."); return; }
+    if (!name.trim()) { setError("Please enter your name."); return; }
     if (!phone.trim()) { setError("Please enter phone number."); return; }
     if (hasPhysical && !address.trim()) { setError("Please enter delivery address for Physical book."); return; }
     if (payment !== "CASH" && !trxId.trim()) { setError("Please enter Transaction ID (TrxID)."); return; }
     setLoading(true);
     try {
-      await api("/orders", {
+      await api("/book-orders", {
         method: "POST",
         body: {
-          items: cart,
+          items: cart.map((it) => ({
+            bookId: Number((it as any).bookId || it.id),
+            type: it.type,
+            qty: it.type === "PDF" ? 1 : Number(it.qty || 1),
+          })),
+          name: name.trim(),
           phone: phone.trim(),
           address: hasPhysical ? address.trim() : "PDF - No delivery",
           paymentMethod: payment,
@@ -173,6 +180,10 @@ export default function CartPage() {
                 </div>
               )}
               <div className="mt-3">
+                <label className="text-sm font-bold">Full Name *</label>
+                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" className="mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none" />
+              </div>
+              <div className="mt-3">
                 <label className="text-sm font-bold">Phone Number *</label>
                 <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" className="mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none" />
               </div>
@@ -208,7 +219,7 @@ export default function CartPage() {
                         {copied === activeLabel ? "✓ Copied" : "Copy"}
                       </button>
                     </div>
-                    <p className="mt-1 text- text-pink-700">Send Money (not Recharge) to this Personal number.</p>
+                    <p className="mt-1 text-xs text-pink-700">Send Money (not Recharge) to this Personal number.</p>
                   </>
                 ) : (
                   <p className="text-xs font-bold text-red-600">⚠️ {activeLabel} number Not set in Admin Settings. Go to Admin → Settings → Payment → Save bKash / Nagad number.</p>
