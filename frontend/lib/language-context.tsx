@@ -1,63 +1,113 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
-export type Lang = "en" | "bn";
+type Lang = "en" | "bn";
 
-const dict = {
-  en: {
-    langBtn: "বা",
-    menu: "Menu",
-    cart: "Cart",
-    exploreCourses: "Explore Courses",
-    browseBooks: "Browse Books",
-    demoExam: "Take Free Demo Exam",
-    heroBadge: "NURSING ENTRANCE PREPARATION",
-    heroTitle: "Your Nursing",
-    heroHighlight: "Career Starts Here.",
-    heroDesc: "Prepare for nursing entrance examinations with comprehensive MCQs, realistic mock tests, and performance tracking.",
-    heroCardTitle: "Free Demo Exam + Instant Result",
-    heroCardDesc: "Practice with timed exams, instant results, and detailed performance analytics.",
-    trusted: "Trusted by 50000+ students every day.",
-    caption: "Empowering students to conquer every exam",
-  },
-  bn: {
-    langBtn: "EN",
-    menu: "মেনু",
-    cart: "কার্ট",
-    exploreCourses: "কোর্সসমূহ দেখুন",
-    browseBooks: "বইসমূহ দেখুন",
-    demoExam: "বিনামূল্যে ডেমো পরীক্ষা দিন",
-    heroBadge: "নার্সিং ভর্তি পরীক্ষার প্রস্তুতি",
-    heroTitle: "আপনার নার্সিং",
-    heroHighlight: "ক্যারিয়ার শুরু হোক এখান থেকে।",
-    heroDesc: "সাজানো এমসিকিউ, বাস্তবসম্মত মডেল টেস্ট আর ফলাফলের বিশ্লেষণ দিয়ে নার্সিং ভর্তি পরীক্ষার পূর্ণ প্রস্তুতি নিন।",
-    heroCardTitle: "বিনামূল্যে ডেমো পরীক্ষা + সঙ্গে সঙ্গে ফলাফল",
-    heroCardDesc: "নির্দিষ্ট সময়ের মধ্যে পরীক্ষা দিন, সঙ্গে সঙ্গে ফলাফল দেখুন এবং বিস্তারিত বিশ্লেষণ পান।",
-    trusted: "প্রতিদিন ৫০,০০০-এর বেশি শিক্ষার্থীর আস্থার ঠিকানা।",
-    caption: "প্রতিটি পরীক্ষায় সফল হতে শিক্ষার্থীদের পাশে",
-  },
+type Dict = Record<string, string>;
+
+const en: Dict = {
+  // Nav
+  home: "Home",
+  features: "Features",
+  onlineExams: "Online Exams",
+  courses: "Courses",
+  pricing: "Pricing",
+  ourStudents: "Our Students",
+  faq: "FAQ",
+  books: "Books",
+  cart: "Cart",
+  admin: "Admin",
+  // Hero
+  heroBadge: "BANK JOB PREPARATION",
+  heroTitle1: "Your Bank Job",
+  heroTitle2: "Journey Starts Here.",
+  heroDesc: "Prepare for bank job exams with math, English, GK and model tests made for real exam pattern.",
+  heroCardTitle: "Free Demo Exam + Instant Result",
+  heroCardDesc: "Practice with timed exams, instant results, and detailed performance analytics.",
+  heroTrusted: "Trusted by 50000+ students every day.",
+  heroBtn1: "Test Your Base - FREE Exam",
+  heroBtn2: "Explore Courses",
+  heroBtn3: "Browse Books",
+  heroBtn4: "Take Free Demo Exam",
+  heroBottom: "Empowering students to conquer every exam",
+  loading: "Loading...",
+  // Common
+  langEn: "EN",
+  langBn: "বা",
 };
 
-const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void; t: typeof dict.en }>({
+const bn: Dict = {
+  home: "হোম",
+  features: "ফিচার",
+  onlineExams: "অনলাইন পরীক্ষা",
+  courses: "কোর্স",
+  pricing: "মূল্য",
+  ourStudents: "আমাদের শিক্ষার্থী",
+  faq: "প্রশ্নোত্তর",
+  books: "বই",
+  cart: "কার্ট",
+  admin: "অ্যাডমিন",
+  heroBadge: "ব্যাংক জব প্রস্তুতি",
+  heroTitle1: "আপনার ব্যাংক জব",
+  heroTitle2: "যাত্রা এখান থেকে শুরু।",
+  heroDesc: "গণিত, ইংরেজি, সাধারণ জ্ঞান এবং মডেল টেস্ট দিয়ে ব্যাংক জব পরীক্ষার জন্য প্রস্তুতি নিন।",
+  heroCardTitle: "ফ্রি ডেমো পরীক্ষা + তাৎক্ষণিক রেজাল্ট",
+  heroCardDesc: "টাইমড পরীক্ষা, তাৎক্ষণিক রেজাল্ট এবং বিস্তারিত পারফরম্যান্স অ্যানালাইসিস দিয়ে অনুশীলন করুন।",
+  heroTrusted: "প্রতিদিন ৫০০০০+ শিক্ষার্থীর আস্থা।",
+  heroBtn1: "নিজেকে যাচাই করুন - ফ্রি পরীক্ষা",
+  heroBtn2: "কোর্স দেখুন",
+  heroBtn3: "বই দেখুন",
+  heroBtn4: "ফ্রি ডেমো পরীক্ষা দিন",
+  heroBottom: "প্রতিটি পরীক্ষায় জয়ী হতে শিক্ষার্থীদের ক্ষমতায়ন",
+  loading: "লোড হচ্ছে...",
+  langEn: "EN",
+  langBn: "বা",
+};
+
+type LangContextType = {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  toggleLang: () => void;
+  t: (key: string) => string;
+};
+
+const LangContext = createContext<LangContextType>({
   lang: "en",
   setLang: () => {},
-  t: dict.en,
+  toggleLang: () => {},
+  t: (k: string) => en[k] || k,
 });
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  // DEFAULT IS ENGLISH - we will work on Bangla later, so site opens in English
+export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>("en");
+
   useEffect(() => {
-    const saved = localStorage.getItem("site-lang") as Lang | null;
-    if (saved === "bn" || saved === "en") setLang(saved);
+    const saved = localStorage.getItem("mrexam-lang") as Lang | null;
+    if (saved === "en" || saved === "bn") setLang(saved);
   }, []);
-  const change = (l: Lang) => {
+
+  const changeLang = (l: Lang) => {
     setLang(l);
-    localStorage.setItem("site-lang", l);
+    localStorage.setItem("mrexam-lang", l);
   };
-  return <Ctx.Provider value={{ lang, setLang: change, t: dict[lang] }}>{children}</Ctx.Provider>;
+
+  const toggleLang = () => changeLang(lang === "en" ? "bn" : "en");
+
+  // ✅ FIX: Fallback to English, never return empty
+  const t = (key: string): string => {
+    const dict = lang === "bn" ? bn : en;
+    if (dict[key]) return dict[key];
+    if (en[key]) return en[key]; // Bangla missing -> show English
+    return key; // Key missing in both -> show key name, not empty
+  };
+
+  return (
+    <LangContext.Provider value={{ lang, setLang: changeLang, toggleLang, t }}>
+      {children}
+    </LangContext.Provider>
+  );
 }
 
 export function useLang() {
-  return useContext(Ctx);
+  return useContext(LangContext);
 }

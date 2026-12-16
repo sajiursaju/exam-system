@@ -85,13 +85,12 @@ export default function AdminLoginPage() {
       }
       if (!data) throw new Error("Backend not running. Start backend on port 5000.");
 
-      console.log("LOGIN RESPONSE:", data); // <-- open F12 Console to see backend shape
+      console.log("LOGIN RESPONSE:", data);
 
       const token = findToken(data);
       const user = findUser(data);
 
       if (!token) {
-        // Show what backend actually sent
         console.log("NO TOKEN - FULL RESPONSE:", JSON.stringify(data));
         throw new Error(`Login failed - no token. Backend sent: ${JSON.stringify(data).slice(0, 200)}`);
       }
@@ -102,7 +101,12 @@ export default function AdminLoginPage() {
       // also save other names - dashboard may look for accessToken
       localStorage.setItem("accessToken", token);
       if (user) localStorage.setItem("user", JSON.stringify(user));
+      // FIX: middleware.ts checks req.cookies.get("token"), not localStorage
+      // Without this cookie, middleware redirects back to /admin-login forever
+      document.cookie = `token=${token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
+      document.cookie = `accessToken=${token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
       router.push("/admin/dashboard");
+      router.refresh();
     } catch (err: any) {
       if (err.message === "HTML_RETURNED") {
         setError("Backend not running / wrong API URL. Start backend: cd backend → npm run dev");
@@ -146,7 +150,7 @@ export default function AdminLoginPage() {
                 className="w-full rounded-lg border border-teal-400/30 bg-[#0B1220] px-3 py-2.5 pr-11 text-sm text-white outline-none placeholder:text-slate-500 focus:border-[#2dd4bf]" />
               <button type="button" onClick={() => setShowPassword((v) => !v)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-lg leading-none text-slate-400 hover:text-white">
-                {showPassword ? "🙈" : "👁️"}
+                {showPassword ? "🙈" : "👁"}
               </button>
             </div>
 

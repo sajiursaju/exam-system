@@ -1,4 +1,4 @@
-﻿generator client {
+generator client {
   provider = "prisma-client-js"
 }
 
@@ -32,7 +32,7 @@ enum PaymentStatus {
   REJECTED
 }
 
-// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ BOOK SHOP ENUMS Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+// ────────────── BOOK SHOP ENUMS ──────────────
 
 enum BookType {
   PDF
@@ -53,9 +53,10 @@ enum BookPaymentMethod {
   ROCKET
   SSLCOMMERZ
   COD
+  FREE
 }
 
-// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ ACCOUNTS Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+// ────────────── ACCOUNTS ──────────────
 
 model Admin {
   id           Int        @id @default(autoincrement())
@@ -75,12 +76,12 @@ model Admin {
 }
 
 model Teacher {
-  id           Int        @id @default(autoincrement())
-  name         String     @db.VarChar(100)
-  email        String     @unique @db.VarChar(150)
-  passwordHash String     @map("password_hash")
+  id           Int      @id @default(autoincrement())
+  name         String   @db.VarChar(100)
+  email        String   @unique @db.VarChar(150)
+  passwordHash String   @map("password_hash")
   status       UserStatus @default(PENDING)
-  createdAt    DateTime   @default(now()) @map("created_at")
+  createdAt    DateTime @default(now()) @map("created_at")
 
   phone     String? @db.VarChar(20)
   address   String? @db.Text
@@ -98,12 +99,12 @@ model Teacher {
 }
 
 model Student {
-  id           Int        @id @default(autoincrement())
-  name         String     @db.VarChar(100)
-  email        String     @unique @db.VarChar(150)
-  passwordHash String     @map("password_hash")
+  id           Int      @id @default(autoincrement())
+  name         String   @db.VarChar(100)
+  email        String   @unique @db.VarChar(150)
+  passwordHash String   @map("password_hash")
   status       UserStatus @default(PENDING)
-  createdAt    DateTime   @default(now()) @map("created_at")
+  createdAt    DateTime @default(now()) @map("created_at")
 
   phone     String? @db.VarChar(20)
   address   String? @db.Text
@@ -126,7 +127,7 @@ model Student {
   @@map("students")
 }
 
-// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ TEACHER PERMISSIONS Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+// ────────────── TEACHER PERMISSIONS ──────────────
 
 model TeacherPermission {
   id          Int      @id @default(autoincrement())
@@ -139,7 +140,7 @@ model TeacherPermission {
   @@map("teacher_permissions")
 }
 
-// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ EXAMS Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+// ────────────── EXAMS ──────────────
 
 model Exam {
   id               Int      @id @default(autoincrement())
@@ -217,6 +218,7 @@ model StudentAnswer {
   @@unique([attemptId, questionId])
   @@map("student_answers")
 }
+
 // ---------------- STUDY MATERIALS ----------------
 
 model Material {
@@ -224,15 +226,11 @@ model Material {
   title    String @db.VarChar(200)
   category String @db.VarChar(100)
 
-  // NEW: PDF / VIDEO / OTHER
   materialType String @default("PDF") @map("material_type") @db.VarChar(20)
-  // NEW: FILE / DRIVE
   sourceType   String @default("FILE") @map("source_type") @db.VarChar(20)
-  // NEW: Google Drive link - null for FILE type
   driveLink    String? @map("drive_link") @db.VarChar(1000)
   driveFileId  String? @map("drive_file_id") @db.VarChar(100)
 
-  // OLD: Now optional - null for DRIVE type
   fileName     String? @unique @map("file_name") @db.VarChar(100)
   originalName String  @map("original_name") @db.VarChar(255)
   fileSize     Int     @default(0) @map("file_size")
@@ -243,7 +241,7 @@ model Material {
   @@map("materials")
 }
 
-// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ NOTICE Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+// ────────────── NOTICE ──────────────
 
 model Notice {
   id      Int    @id @default(autoincrement())
@@ -270,7 +268,7 @@ model Notice {
   @@map("notices")
 }
 
-// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ PAYMENT SYSTEM Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+// ────────────── PAYMENT SYSTEM ──────────────
 
 model PaymentSetting {
   id        Int      @id @default(autoincrement())
@@ -312,7 +310,7 @@ model ExamAccess {
   @@map("exam_accesses")
 }
 
-// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ LIVE CLASS Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+// ────────────── LIVE CLASS ──────────────
 
 model LiveClass {
   id        Int      @id @default(autoincrement())
@@ -326,7 +324,7 @@ model LiveClass {
   @@map("live_classes")
 }
 
-// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ BOOK SHOP Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+// ────────────── BOOK SHOP ──────────────
 // UPDATED: No Category. Only System PDF + Physical Book.
 // PDF is locked by BookOrderItem.downloadToken - no token = no PDF.
 
@@ -345,14 +343,13 @@ model Book {
   driveFileId String? @map("drive_file_id") @db.VarChar(100)
 
   // Prices in BDT - NULL = that type NOT offered
-  // pdfPrice = null -> No System PDF option
-  // physicalPrice = null -> No Physical Book option
   pdfPrice      Int? @map("pdf_price")
   physicalPrice Int? @map("physical_price")
 
   // PDF file - PRIVATE, never in /public, never direct link
   pdfFileName String? @map("pdf_file_name") @db.VarChar(255)
   pdfFileSize Int?    @map("pdf_file_size")
+  pdfFile     String? @map("pdf_file") @db.VarChar(255)
 
   // Physical book
   stock    Int     @default(0)
@@ -375,13 +372,11 @@ model Book {
 model BookOrder {
   id Int @id @default(autoincrement())
 
-  // Guest can buy too, Student can buy logged-in
   studentId Int?    @map("student_id")
   name      String  @db.VarChar(100)
   phone     String  @db.VarChar(20)
   email     String? @db.VarChar(150)
 
-  // Only for PHYSICAL
   address     String? @db.Text
   district    String? @db.VarChar(100)
   courierName String? @map("courier_name") @db.VarChar(100)
@@ -409,16 +404,17 @@ model BookOrderItem {
   bookId  Int      @map("book_id")
   type    BookType
   price   Int
-  qty     Int       @default(1)
+  qty     Int      @default(1)
 
   // For PDF only - SECURE DOWNLOAD, this is the unlock
-  // Token is created ONLY when BookOrder.status = PAID
-  // No token / PENDING order = PDF locked, cannot see/download
   downloadToken     String?   @unique @map("download_token") @db.VarChar(100)
   downloadCount     Int       @default(0) @map("download_count")
   downloadLimit     Int       @default(3) @map("download_limit")
   downloadExpiresAt DateTime? @map("download_expires_at")
   lastDownloadAt    DateTime? @map("last_download_at")
+
+  // For PDF only - SECURE VIEW (View Only for PAID, Drive for FREE)
+  viewToken String? @unique @map("view_token") @db.VarChar(100)
 
   order BookOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
   book  Book      @relation(fields: [bookId], references: [id])

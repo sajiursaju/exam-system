@@ -29,6 +29,7 @@ function adminNav(): NavItem[] {
   return [
     { label: "Dashboard", href: "/admin/dashboard", icon: "🏠" },
     { label: "Exams", href: "/admin/exams", icon: "📝" },
+    { label: "Results", href: "/admin/results", icon: "🏆" },
     { label: "Students", href: "/admin/students", icon: "🎓" },
     { label: "Teachers", href: "/admin/teachers", icon: "🏫" },
     { label: "Live Class", href: "/admin/live-class", icon: "🎥" },
@@ -36,12 +37,11 @@ function adminNav(): NavItem[] {
     { label: "Books", href: "/admin/books", icon: "📖" },
     { label: "Book Orders", href: "/admin/book-orders", icon: "🧾" },
     { label: "Notice Board", href: "/admin/notices", icon: "📢" },
-    { href: "/admin/revenue", label: "💰 Revenue" },
+    { label: "Revenue", href: "/admin/revenue", icon: "💰" },
     { label: "Payments", href: "/admin/payments", icon: "💳" },
     { label: "Settings", href: "/admin/settings", icon: "⚙" },
   ];
 }
-
 function teacherNav(permissions: PermissionKey[]): NavItem[] {
   const items: NavItem[] = [];
   const has = (p: PermissionKey) => permissions.includes(p);

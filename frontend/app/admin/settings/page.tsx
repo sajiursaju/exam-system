@@ -6,8 +6,10 @@ import { api, ApiError } from "@/lib/api";
 const emptyForm: any = {
   bkash: "",
   nagad: "",
+  rocket: "", // <-- ADDED
   bkash_enabled: true,
   nagad_enabled: true,
+  rocket_enabled: true, // <-- ADDED
   exam_price: "99",
   free_trial_enabled: true,
   free_trial_days: "7",
@@ -36,8 +38,10 @@ export default function AdminSettingsPage() {
       setForm({
         bkash: String(s.bkash || ""),
         nagad: String(s.nagad || ""),
+        rocket: String(s.rocket || ""), // <-- ADDED
         bkash_enabled: String(s.bkash_enabled) !== "false",
         nagad_enabled: String(s.nagad_enabled) !== "false",
+        rocket_enabled: String(s.rocket_enabled) !== "false", // <-- ADDED
         exam_price: String(s.exam_price ?? "99"),
         free_trial_enabled: String(s.free_trial_enabled) !== "false",
         free_trial_days: String(s.free_trial_days ?? "7"),
@@ -64,8 +68,10 @@ export default function AdminSettingsPage() {
         body: {
           bkash: String(form.bkash || "").trim(),
           nagad: String(form.nagad || "").trim(),
+          rocket: String(form.rocket || "").trim(), // <-- ADDED
           bkash_enabled: !!form.bkash_enabled,
           nagad_enabled: !!form.nagad_enabled,
+          rocket_enabled: !!form.rocket_enabled, // <-- ADDED
           exam_price: Number(form.exam_price) || 0,
           free_trial_enabled: !!form.free_trial_enabled,
           free_trial_days: Number(form.free_trial_days) || 7,
@@ -77,9 +83,9 @@ export default function AdminSettingsPage() {
           cash_on_delivery: !!form.cash_on_delivery,
         },
       });
-      setMessage("Successful added - bKash: " + form.bkash + " | Nagad: " + form.nagad);
+      setMessage("Successful added - bKash: " + form.bkash + " | Nagad: " + form.nagad + " | Rocket: " + form.rocket);
       if (res?.settings) {
-        setForm((p: any) => ({ ...p, bkash: String(res.settings.bkash || p.bkash), nagad: String(res.settings.nagad || p.nagad) }));
+        setForm((p: any) => ({ ...p, bkash: String(res.settings.bkash || p.bkash), nagad: String(res.settings.nagad || p.nagad), rocket: String(res.settings.rocket || p.rocket) }));
       }
     } catch (err: any) {
       setError(err instanceof ApiError ? err.message : (err?.message || "Could not save settings"));
@@ -103,7 +109,7 @@ export default function AdminSettingsPage() {
       <form onSubmit={saveSettings} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
         <div style={card}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 14px" }}>💳 Payment - bKash / Nagad</h2>
+          <h2 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 14px" }}>💳 Payment - bKash / Nagad / Rocket</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
             <div>
               <label style={label}>bKash Number *</label>
@@ -112,6 +118,10 @@ export default function AdminSettingsPage() {
             <div>
               <label style={label}>Nagad Number *</label>
               <input value={form.nagad} onChange={(e) => setField("nagad", e.target.value)} style={input} placeholder="01XXXXXXXXX" />
+            </div>
+            <div>
+              <label style={label}>Rocket Number *</label>
+              <input value={form.rocket} onChange={(e) => setField("rocket", e.target.value)} style={input} placeholder="01XXXXXXXXX" />
             </div>
             <div>
               <label style={label}>bKash Enabled</label>
@@ -125,8 +135,14 @@ export default function AdminSettingsPage() {
                 <option value="true">ON</option><option value="false">OFF</option>
               </select>
             </div>
+            <div>
+              <label style={label}>Rocket Enabled</label>
+              <select value={form.rocket_enabled ? "true" : "false"} onChange={(e) => setField("rocket_enabled", e.target.value === "true")} style={input}>
+                <option value="true">ON</option><option value="false">OFF</option>
+              </select>
+            </div>
           </div>
-          <p style={{ fontSize: 12, color: "#666", margin: "10px 0 0" }}>This number will show in Cart when student selects BKASH / NAGAD. Send Money (Personal), not Recharge.</p>
+          <p style={{ fontSize: 12, color: "#666", margin: "10px 0 0" }}>This number will show in Cart when student selects BKASH / NAGAD / ROCKET. Send Money (Personal), not Recharge.</p>
         </div>
 
         <div style={card}>

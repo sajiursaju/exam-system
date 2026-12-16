@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "next/navigatiOn";
 import { api } from "@/lib/api";
-
 type Book = {
   id: number;
   title: string;
@@ -36,7 +35,7 @@ export default function BooksPage() {
   const [typeFilter, setTypeFilter] = useState("All Types");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [toast, setToast] = useState("");
-  const [addedId, setAddedId] = useState<number | null>(null);
+  const [addedId, setAddedId] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -82,17 +81,26 @@ export default function BooksPage() {
     return "";
   }
 
-  function isPhysical(book: Book): boolean {
+  function hasPdf(book: Book): boolean {
+    return book.pdfPrice !== null && book.pdfPrice !== undefined && book.pdfPrice !== ("" as any);
+  }
+  function hasPhysical(book: Book): boolean {
     return book.physicalPrice !== null && book.physicalPrice !== undefined && Number(book.physicalPrice) > 0;
   }
-
-  function isPDF(book: Book): boolean {
-    return !isPhysical(book);
+  function isFree(book: Book): boolean {
+    return String(book.system || "").toUpperCase() === "FREE" || Number(book.pdfPrice) === 0;
   }
-
+  function getPdfPrice(book: Book): number {
+    if (!hasPdf(book)) return 0;
+    return Number(book.pdfPrice) || 0;
+  }
+  function getPhysicalPrice(book: Book): number {
+    if (!hasPhysical(book)) return 0;
+    return Number(book.physicalPrice) || 0;
+  }
   function getPrice(book: Book): number {
-    if (isPhysical(book)) return Number(book.physicalPrice) || 0;
-    if (book.pdfPrice !== undefined && book.pdfPrice !== null) return Number(book.pdfPrice) || 0;
+    if (hasPdf(book)) return getPdfPrice(book);
+    if (hasPhysical(book)) return getPhysicalPrice(book);
     return Number(book.price) || 0;
   }
 
@@ -107,18 +115,37 @@ export default function BooksPage() {
     return "Mr Exam Mentor";
   }
 
-  function handleAddToCart(book: Book, e: React.MouseEvent) {
+  function isLoggedIn(): boolean {
+    if (typeof window === "undefined") return false;
+    const t1 = localStorage.getItem("token") || "";
+    const t2 = localStorage.getItem("accessToken") || "";
+    const t3 = localStorage.getItem("adminToken") || "";
+    if (t1 || t2 || t3) return true;
+    if (document.cookie.includes("token=")) return true;
+    return false;
+  }
+
+  function requireStudentLogin(): boolean {
+    if (isLoggedIn()) return true;
+    setToast("PDF kinte hole age Student hisebe Signup / Login korte hobe!");
+    try { localStorage.setItem("redirectAfterLogin", "/books"); } catch {}
+    setTimeout(() => {
+      router.push("/register");
+    }, 800);
+    return false;
+  }
+
+  function handleAddToCart(book: Book, e: React.MouseEvent, wantType: "PDF" | "PHYSICAL") {
     e.stopPropagation();
-    const price = getPrice(book);
+    if (!requireStudentLogin()) return;
+    const price = wantType === "PDF" ? getPdfPrice(book) : getPhysicalPrice(book);
     const cover = getCover(book);
-    const physical = isPhysical(book);
     let cart: any[] = [];
     try {
       cart = JSON.parse(localStorage.getItem("cart") || "[]");
     } catch {
       cart = [];
     }
-    const wantType = physical ? "PHYSICAL" : "PDF";
     let existing: any = null;
     for (let i = 0; i < cart.length; i++) {
       if (String(cart[i].id) === String(book.id) && cart[i].type === wantType) existing = cart[i];
@@ -140,12 +167,13 @@ export default function BooksPage() {
         coverUrl: cover,
         pages: getPages(book),
         qty: 1,
+        system: book.system || (isFree(book) && wantType === "PDF" ? "FREE" : "PAID"),
       });
-      setToast(book.title + " added to cart!");
+      setToast(book.title + " (" + wantType + ") added to cart!");
     }
     localStorage.setItem("cart", JSON.stringify(cart));
     window.dispatchEvent(new Event("cart-updated"));
-    setAddedId(book.id);
+    setAddedId(book.id + "-" + wantType);
     setTimeout(() => setAddedId(null), 1200);
     setTimeout(() => setToast(""), 3000);
   }
@@ -171,8 +199,8 @@ export default function BooksPage() {
   for (let i = 0; i < books.length; i++) {
     const b = books[i];
     if (categoryFilter !== "All" && b.category !== categoryFilter) continue;
-    if (typeFilter === "PDF" && !isPDF(b)) continue;
-    if (typeFilter === "Physical Book" && isPDF(b)) continue;
+    if (typeFilter === "PDF" && !hasPdf(b)) continue;
+    if (typeFilter === "Physical Book" && !hasPhysical(b)) continue;
     if (search) {
       const q = search.toLowerCase();
       const titleOk = b.title.toLowerCase().includes(q);
@@ -186,7 +214,7 @@ export default function BooksPage() {
     <div className="min-h-screen bg-[#0B1220] text-white">
       <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
         <h1 className="text-2xl font-black sm:text-3xl">Book Store</h1>
-        <p className="mt-1 text-sm text-slate-400">All books - PDF and Physical</p>
+        <p className="mt-1 text-sm text-slate-400">All books - PDF and Physical - Buy korte Student Login lagbe</p>
 
         <input
           value={search}
@@ -228,11 +256,13 @@ export default function BooksPage() {
 
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filtered.map((book) => {
-            const price = getPrice(book);
             const cover = getCover(book);
             const pages = getPages(book);
-            const pdf = isPDF(book);
-            const physical = !pdf;
+            const pdf = hasPdf(book);
+            const physical = hasPhysical(book);
+            const free = isFree(book);
+            const pdfPrice = getPdfPrice(book);
+            const physicalPrice = getPhysicalPrice(book);
             const stock = book.stock || 0;
             const detailUrl = "/books/" + (book.slug || book.id);
             return (
@@ -257,7 +287,7 @@ export default function BooksPage() {
                       </div>
                       <div className="relative flex items-center justify-between text- text-white/80">
                         <span className="font-bold">MR EXAM MENTOR</span>
-                        <span className="rounded-full bg-white px-1.5 py-0.5 text- font-black text-slate-900">৳{price}</span>
+                        <span className="rounded-full bg-white px-1.5 py-0.5 text- font-black text-slate-900">{free && pdf ? "FREE" : "৳" + getPrice(book)}</span>
                       </div>
                     </div>
                   )}
@@ -265,25 +295,47 @@ export default function BooksPage() {
                   {physical && (
                     <span className="absolute right-2 top-2 rounded-full bg-green-500 px-2 py-0.5 text- font-bold text-white">Stock: {stock}</span>
                   )}
-                  {pdf && <span className="absolute bottom-2 left-2 rounded bg-red-600 px-1.5 py-0.5 text- font-black text-white">PDF</span>}
-                  {physical && <span className="absolute bottom-2 left-2 rounded bg-green-600 px-1.5 py-0.5 text- font-black text-white">Physical</span>}
+                  {free && pdf && <span className="absolute bottom-2 left-2 rounded bg-green-600 px-1.5 py-0.5 text- font-black text-white">FREE</span>}
+                  {!free && pdf && <span className="absolute bottom-2 left-2 rounded bg-red-600 px-1.5 py-0.5 text- font-black text-white">PDF</span>}
+                  {physical && <span className="absolute bottom-2 right-2 rounded bg-green-600 px-1.5 py-0.5 text- font-black text-white">Physical</span>}
                 </div>
                 <div className="p-2.5">
                   <h3 onClick={() => router.push(detailUrl)} className="cursor-pointer truncate text-sm font-bold text-white">{book.title}</h3>
                   <p className="truncate text-xs text-slate-400">by {getAuthor(book)}</p>
-                  <p className="mt-1 text-sm font-black text-white">
-                    ৳{price}{" "}
-                    <span className={"ml-1 rounded-full px-1.5 py-0.5 text- font-bold " + (pdf ? "bg-red-500/15 text-red-400" : "bg-green-500/15 text-green-400")}>
-                      {pdf ? "PDF" : "Physical"}
-                    </span>
-                  </p>
+                  <div className="mt-1 space-y-0.5">
+                    {pdf && (
+                      <p className="text-sm font-black text-white">
+                        {free ? "FREE" : "৳" + pdfPrice}{" "}
+                        <span className="ml-1 rounded-full px-1.5 py-0.5 text- font-bold bg-red-500/15 text-red-400">PDF {free ? "- Drive" : "- Server"}</span>
+                      </p>
+                    )}
+                    {physical && (
+                      <p className="text-sm font-black text-white">
+                        ৳{physicalPrice}{" "}
+                        <span className="ml-1 rounded-full px-1.5 py-0.5 text- font-bold bg-green-500/15 text-green-400">Physical</span>
+                      </p>
+                    )}
+                  </div>
                   {pages > 0 && <p className="mt-0.5 text-xs text-slate-400">{pages} Pages</p>}
-                  <button
-                    onClick={(e) => handleAddToCart(book, e)}
-                    className={"mt-2 w-full rounded-full py-2 text-xs font-bold text-white " + (addedId === book.id ? "bg-green-600" : "bg-[#2dd4bf] text-[#0B1220]")}
-                  >
-                    {addedId === book.id ? "Added" : "Add to Cart"}
-                  </button>
+                  <div className="mt-2 space-y-1.5">
+                    {pdf && (
+                      <button
+                        onClick={(e) => handleAddToCart(book, e, "PDF")}
+                        className={"w-full rounded-full py-2 text-xs font-bold " + (addedId === book.id + "-PDF" ? "bg-green-600 text-white" : "bg-[#2dd4bf] text-[#0B1220]")}
+                      >
+                        {addedId === book.id + "-PDF" ? "Added ✓" : free ? "Add FREE PDF to Cart" : "Add PDF to Cart - ৳" + pdfPrice}
+                      </button>
+                    )}
+                    {physical && (
+                      <button
+                        onClick={(e) => handleAddToCart(book, e, "PHYSICAL")}
+                        className={"w-full rounded-full py-2 text-xs font-bold border " + (addedId === book.id + "-PHYSICAL" ? "bg-green-600 text-white border-green-600" : "bg-[#0B1220] text-green-400 border-green-500/40")}
+                      >
+                        {addedId === book.id + "-PHYSICAL" ? "Added ✓" : "Add Physical - ৳" + physicalPrice}
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-center text- text-slate-500">Login chara kena jabe na</p>
                 </div>
               </div>
             );

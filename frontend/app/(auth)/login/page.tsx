@@ -8,10 +8,21 @@ import { errMsg } from "@/lib/format";
 import type { User } from "@/lib/types";
 import { Notice } from "@/components/ui";
 
+const inputStyle: React.CSSProperties = {
+  width: "100%", padding: "12px 14px", borderRadius: 12,
+  background: "#0B1220", border: "1px solid #334155",
+  color: "#fff", fontSize: 15, outline: "none",
+};
+
+const labelStyle: React.CSSProperties = {
+  display: "block", fontSize: 13, fontWeight: 700, color: "#fff", marginBottom: 6,
+};
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -20,16 +31,40 @@ export default function LoginPage() {
     setError("");
     setBusy(true);
     try {
-      const { user } = await api<{ user: User }>("/auth/login", {
+      const res: any = await api("/auth/login", {
         body: { email, password },
       });
-      if (user.role !== "STUDENT") {
-        await api("/auth/logout", { method: "POST" }).catch(() => {});
+
+      const user: User | null = res?.user || res?.data?.user || null;
+      const token: string = res?.token || res?.accessToken || res?.data?.token || "";
+
+      if (!token || !user) {
+        throw new Error("Login failed - no token returned from server");
+      }
+
+      if (String(user.role).toUpperCase() !== "STUDENT") {
         setError("This page is for students only. Staff must use the admin login.");
         setBusy(false);
         return;
       }
-      router.replace("/student/dashboard");
+
+      // FIX 1: Token save in ALL places
+      localStorage.setItem("token", token);
+      localStorage.setItem("accessToken", token);
+      localStorage.setItem("user", JSON.stringify(user));
+      // Cookie for middleware / backend
+      document.cookie = "token=" + token + "; path=/; max-age=" + 7 * 24 * 60 * 60;
+      document.cookie = "accessToken=" + token + "; path=/; max-age=" + 7 * 24 * 60 * 60;
+
+      // FIX 2: Jekhan theke aschilo sekhane back jao (Books / Cart)
+      const back = localStorage.getItem("redirectAfterLogin") || "";
+      localStorage.removeItem("redirectAfterLogin");
+
+      if (back) {
+        router.replace(back);
+      } else {
+        router.replace("/student/dashboard");
+      }
       router.refresh();
     } catch (err) {
       setError(errMsg(err));
@@ -57,21 +92,26 @@ export default function LoginPage() {
 
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <label htmlFor="email" style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#fff", marginBottom: 6 }}>Email address</label>
-            <input id="email" type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} style={{ width: "100%", padding: "12px 14px", borderRadius: 12, background: "#0B1220", border: "1px solid #334155", color: "#fff", fontSize: 15, outline: "none" }} />
+            <label htmlFor="email" style={labelStyle}>Email address</label>
+            <input id="email" type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} style={inputStyle} />
           </div>
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <label htmlFor="password" style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#fff", marginBottom: 6 }}>Password</label>
+              <label htmlFor="password" style={labelStyle}>Password</label>
               <Link href="/forgot-password" style={{ fontSize: 13, fontWeight: 700, color: "#2dd4bf", textDecoration: "none" }}>Forgot password?</Link>
             </div>
-            <input id="password" type="password" required autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} style={{ width: "100%", padding: "12px 14px", borderRadius: 12, background: "#0B1220", border: "1px solid #334155", color: "#fff", fontSize: 15, outline: "none" }} />
+            <div style={{ position: "relative" }}>
+              <input id="password" type={showPassword ? "text" : "password"} required autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} style={{ ...inputStyle, paddingRight: 48 }} />
+              <button type="button" onClick={() => setShowPassword(!showPassword)} style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", width: 36, height: 36, borderRadius: 10, border: "none", background: "transparent", cursor: "pointer", fontSize: 18, lineHeight: 1 }}>
+                {showPassword ? "🙈" : "👁"}
+              </button>
+            </div>
           </div>
           {error && (
             <>
               <Notice tone="bad">{error}</Notice>
               {error.includes("admin login") && (
-                <div style={{ textAlign: "center" }}><Link href="/admin/login" style={{ fontSize: 13, fontWeight: 700, color: "#2dd4bf" }}>Go to Admin Login →</Link></div>
+                <div style={{ textAlign: "center" }}><Link href="/admin-login" style={{ fontSize: 13, fontWeight: 700, color: "#2dd4bf" }}>Go to Admin Login →</Link></div>
               )}
             </>
           )}
@@ -88,7 +128,7 @@ export default function LoginPage() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <Link href="/register" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", padding: 12, fontSize: 15, fontWeight: 700, borderRadius: 999, border: "1px solid #475569", color: "#fff", textDecoration: "none", background: "transparent" }}>Create a free account</Link>
-          <Link href="/admin/login" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", padding: 8, fontSize: 13, fontWeight: 600, color: "#94a3b8", textDecoration: "none" }}>Staff? Go to Admin Login →</Link>
+          <Link href="/admin-login" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", padding: 8, fontSize: 13, fontWeight: 600, color: "#94a3b8", textDecoration: "none" }}>Staff? Go to Admin Login →</Link>
           <Link href="/" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", padding: 8, fontSize: 13, fontWeight: 600, color: "#94a3b8", textDecoration: "none" }}>← Back to Home</Link>
         </div>
       </div>

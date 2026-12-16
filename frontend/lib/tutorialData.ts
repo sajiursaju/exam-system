@@ -2,27 +2,28 @@
 
 export type Subject = {
   name: string;
-  marks?: number; // optional, used for job exams like BCS
+  marks?: number;
   topics: string[];
 };
 
 export type Package = {
   id: string;
   name: string;
-  price: number; // BDT
+  price: number;
   duration: string;
   popular?: boolean;
   features: string[];
 };
 
 export type Category = {
-  slug: string; // used in the URL: /tutorials/[slug]
-  group: "academic" | "job";
+  slug: string;
+  group: "academic" | "job" | "skill";
   name: string;
   nameBn: string;
   icon: string;
   description: string;
-  basePrice: number; // Basic package price; other packages are calculated from it
+  basePrice: number;
+  isUpcoming?: boolean;
   subjects: Subject[];
 };
 
@@ -130,7 +131,6 @@ export const categories: Category[] = [
     ],
   },
   {
-    // Kept in "academic" so the academic section stays in rows of 3
     slug: "primary",
     group: "academic",
     name: "Primary Teacher",
@@ -147,14 +147,32 @@ export const categories: Category[] = [
       { name: "Mental Ability", topics: ["Verbal reasoning", "Logical analysis"] },
     ],
   },
+  // Alias for Navbar link /tutorials/primary-teacher
+  {
+    slug: "primary-teacher",
+    group: "academic",
+    name: "Primary Teacher",
+    nameBn: "প্রাথমিক শিক্ষক নিয়োগ",
+    icon: "🍎",
+    description: "Primary school teacher recruitment exam preparation.",
+    basePrice: 1500,
+    subjects: [
+      { name: "Bangla", topics: ["Grammar", "Literature", "Comprehension"] },
+      { name: "English", topics: ["Grammar", "Vocabulary", "Translation"] },
+      { name: "Mathematics", topics: ["Arithmetic", "Algebra", "Geometry"] },
+      { name: "General Science", topics: ["Physics", "Chemistry", "Biology"] },
+      { name: "Bangladesh & Global Studies", topics: ["History", "Geography", "Civics"] },
+      { name: "Mental Ability", topics: ["Verbal reasoning", "Logical analysis"] },
+    ],
+  },
 
-  // ───────────── JOB PREPARATION (4 cards) ─────────────
+  // ───────────── JOB PREPARATION ─────────────
   {
     slug: "bcs",
     group: "job",
     name: "BCS Preparation",
     nameBn: "বিসিএস প্রস্তুতি",
-    icon: "🏛️",
+    icon: "🏛",
     description: "Complete BCS preliminary syllabus with video classes and model tests.",
     basePrice: 3000,
     subjects: [
@@ -224,48 +242,95 @@ export const categories: Category[] = [
       { name: "Ethics & Good Governance", topics: ["Ethics and values", "Good governance", "Public administration"] },
     ],
   },
+  // Alias for Navbar link /tutorials/all-job-prep
+  {
+    slug: "all-job-prep",
+    group: "job",
+    name: "All Job Preparation",
+    nameBn: "সকল চাকরির প্রস্তুতি",
+    icon: "💼",
+    description: "One complete course covering every major government and private job exam.",
+    basePrice: 3500,
+    subjects: [
+      { name: "Bangla", topics: ["Grammar", "Literature", "Vocabulary", "Comprehension"] },
+      { name: "English", topics: ["Grammar", "Vocabulary", "Translation", "Comprehension"] },
+      { name: "Mathematics", topics: ["Arithmetic", "Algebra", "Geometry", "Data interpretation"] },
+      { name: "Bangladesh Affairs", topics: ["History", "Liberation War", "Constitution", "Economy", "Culture"] },
+      { name: "International Affairs", topics: ["Organizations", "World geography", "Treaties", "Current affairs"] },
+      { name: "General Science", topics: ["Physics", "Chemistry", "Biology", "Daily life science"] },
+      { name: "Computer & ICT", topics: ["Computer basics", "Internet", "Networking", "MS Office"] },
+      { name: "Mental Ability & Analytical Reasoning", topics: ["Verbal reasoning", "Non-verbal reasoning", "Puzzles", "Logical analysis"] },
+      { name: "Ethics & Good Governance", topics: ["Ethics and values", "Good governance", "Public administration"] },
+    ],
+  },
+
+  // ───────────── SKILL / NEW (3 cards) ─────────────
+  {
+    slug: "marine-engineering",
+    group: "skill",
+    name: "Marine Engineering",
+    nameBn: "মেরিন ইঞ্জিনিয়ারিং",
+    icon: "🚢",
+    description: "Marine engineering basics, ship engine, navigation and marine exam preparation.",
+    basePrice: 2500,
+    isUpcoming: true,
+    subjects: [
+      { name: "Marine Engineering Basics", topics: ["What is Marine Engineering?", "Ship Types - Cargo, Tanker, Container", "Life at Sea - Salary, Rank, Career"] },
+      { name: "Ship Engine & Machinery", topics: ["Main Engine - Diesel Engine", "Auxiliary Engine & Generator", "Boiler, Pump, Compressor"] },
+      { name: "Navigation & Deck", topics: ["Navigation Basics", "GPS, Radar, Compass", "Safety - Life Boat, Fire Fighting"] },
+      { name: "Marine Exam Preparation", topics: ["Physics + Math for Marine", "English for Marine", "Medical + Viva + Model Test"] },
+      { name: "Job & Career at Sea", topics: ["Cadet to Captain / Chief Engineer", "How to Join Shipping Company", "Documents - CDC, Passport, Medical"] },
+    ],
+  },
+  {
+    slug: "ai-software-development",
+    group: "skill",
+    name: "AI & Software Development",
+    nameBn: "এআই ও সফটওয়্যার ডেভেলপমেন্ট",
+    icon: "🤖",
+    description: "Web development, AI agent, machine learning, cyber security and AI in business.",
+    basePrice: 3500,
+    isUpcoming: true,
+    subjects: [
+      { name: "Web Development - Frontend", topics: ["HTML, CSS, JavaScript Basics", "React + Next.js - Real Project", "Tailwind + Responsive Design", "Make Portfolio + Landing Page"] },
+      { name: "Web Development - Backend", topics: ["Node.js + 【entity-Express¦canonical_name=Express】 API", "Database - 【entity-MongoDB¦canonical_name=MongoDB】 / MySQL / 【entity-Prisma¦canonical_name=Prisma】", "Auth - Login, JWT, Role", "Deploy - Vercel + VPS + Domain"] },
+      { name: "AI Using - Advanced Tricks", topics: ["How to Prompt AI Like Pro", "Save Money - Free AI Tools List", "AI for Coding - Faster Development", "AI for Content, Design, Video"] },
+      { name: "AI in Loop in Software", topics: ["What is AI Loop? Input -> AI -> Action", "Auto Reply, Auto Summary, Auto Report", "AI in Exam System, Shop, School Software", "Cost Control - Token Saving Tricks"] },
+      { name: "Machine Learning Basics", topics: ["What is ML? Data + Model", "Python for ML", "Make Prediction Model - Price, Result", "Use Ready AI API - No Big Server"] },
+      { name: "AI Agent Building", topics: ["What is AI Agent?", "Build Chatbot Agent - Shop, School, Business", "Agent with Tools - WhatsApp, SMS, Database", "Sell AI Agent to Business - Pricing"] },
+      { name: "AI in Any Business Software", topics: ["Shop - AI Stock, Sales Report", "School - AI Result, SMS, Attendance", "Hospital / Coaching - AI Assistant", "Client Project - How to Charge"] },
+      { name: "Cyber Security Basics", topics: ["Hackers Attack - How They Do?", "Secure Login, Password, JWT", "Protect Website - HTTPS, Backup", "Ethical Hacking Basics - Safe Way"] },
+      { name: "Freelancing + Job", topics: ["Make 3 Real Projects", "【entity-Fiverr¦canonical_name=Fiverr】 / 【entity-Upwork¦canonical_name=Upwork】 Profile", "How to Get First Client in BD", "Interview + CV"] },
+    ],
+  },
+  {
+    slug: "other-general",
+    group: "skill",
+    name: "Other / General",
+    nameBn: "অন্যান্য / জেনারেল",
+    icon: "📦",
+    description: "Graphics design, digital marketing, affiliate marketing, video editing and more.",
+    basePrice: 2000,
+    isUpcoming: true,
+    subjects: [
+      { name: "Graphics Design", topics: ["【entity-Canva¦canonical_name=Canva】 + 【entity-Photoshop¦canonical_name=Photoshop】 Basics", "Logo, Banner, Thumbnail Design", "【entity-Facebook¦canonical_name=Facebook】 Post + YouTube Thumbnail", "Sell Design - 【entity-Fiverr¦canonical_name=Fiverr】"] },
+      { name: "Digital Marketing", topics: ["【entity-Facebook¦canonical_name=Facebook】 Ads - Boost Like Pro", "SEO - Google 1st Page", "YouTube Growth", "Content + Reels Strategy"] },
+      { name: "Affiliate Marketing", topics: ["What is Affiliate?", "【entity-Daraz¦canonical_name=Daraz】 / 【entity-Amazon¦canonical_name=Amazon】 Affiliate", "Make Review Video + Link", "Earn Without Product"] },
+      { name: "Video Editing", topics: ["【entity-CapCut¦canonical_name=CapCut】 + Premiere Basics", "Reels Editing - Trending Style", "Subtitle + Thumbnail", "Sell Editing Service"] },
+      { name: "Spoken English + Freelancing", topics: ["Daily English Speaking", "Interview English", "【entity-Fiverr¦canonical_name=Fiverr】 + 【entity-Upwork¦canonical_name=Upwork】 Start", "Client Communication"] },
+    ],
+  },
 ];
 
-// Find one category by its URL slug (returns undefined if not found)
 export function getCategory(slug: string): Category | undefined {
   return categories.find((c) => c.slug === slug);
 }
 
-// Build the 3 packages for a category. Prices come from category.basePrice.
 export function getPackages(category: Category): Package[] {
   const base = category.basePrice;
   return [
-    {
-      id: "basic",
-      name: "Basic",
-      price: base,
-      duration: "3 months",
-      features: ["Recorded video classes", "Syllabus-wise lecture sheets", "Email support"],
-    },
-    {
-      id: "standard",
-      name: "Standard",
-      price: base * 2,
-      duration: "6 months",
-      popular: true,
-      features: [
-        "Everything in Basic",
-        "Weekly model tests on the exam system",
-        "Result analytics",
-        "Live doubt-solving session",
-      ],
-    },
-    {
-      id: "premium",
-      name: "Premium",
-      price: base * 3,
-      duration: "12 months",
-      features: [
-        "Everything in Standard",
-        "Unlimited model tests",
-        "One-to-one mentor support",
-        "Printed notes and certificate",
-      ],
-    },
+    { id: "basic", name: "Basic", price: base, duration: "3 months", features: ["Recorded video classes", "Syllabus-wise lecture sheets", "Email support"] },
+    { id: "standard", name: "Standard", price: base * 2, duration: "6 months", popular: true, features: ["Everything in Basic", "Weekly model tests on the exam system", "Result analytics", "Live doubt-solving session"] },
+    { id: "premium", name: "Premium", price: base * 3, duration: "12 months", features: ["Everything in Standard", "Unlimited model tests", "One-to-one mentor support", "Printed notes and certificate"] },
   ];
 }

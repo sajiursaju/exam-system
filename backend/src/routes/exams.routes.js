@@ -17,7 +17,7 @@ function teacherPermission(permission) {
     const checkPermission = requirePermission(permission);
 
     return (req, res, next) => {
-        if (req.user?.role !== "TEACHER") {
+        if (req.user && req.user.role !== "TEACHER") {
             return next();
         }
 
@@ -35,6 +35,15 @@ router.get(
     "/",
     teacherPermission("EXAMS_VIEW"),
     exams.list
+);
+
+// ───────────── CATEGORY WISE RESULTS ─────────────
+// IMPORTANT: Must be before /:id, otherwise results is treated as id
+router.get(
+    "/results",
+    staff,
+    teacherPermission("EXAMS_VIEW"),
+    exams.resultsByCategory
 );
 
 router.get(

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import PaymentBox, { usePaymentSettings } from "@/components/PaymentBox";
 
 type CartItem = {
   id: any;
@@ -17,12 +18,21 @@ type CartItem = {
   coverUrl?: string;
   pages?: number;
   qty: number;
+  system?: string;
 };
 
-function isOn(v: any) {
-  if (v === true || v === 1) return true;
-  const s = String(v ?? "").trim().toLowerCase();
-  return s === "on" || s === "true" || s === "enabled" || s === "1" || s === "yes";
+function getToken(): string {
+  if (typeof window === "undefined") return "";
+  return localStorage.getItem("token") || localStorage.getItem("accessToken") || "";
+}
+
+// Read saved user from Sign Up / Login
+function getSavedUser() {
+  try {
+    const raw = localStorage.getItem("user") || localStorage.getItem("currentUser") || localStorage.getItem("authUser") || "";
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch { return null; }
 }
 
 export default function CartPage() {
@@ -31,60 +41,49 @@ export default function CartPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
-  const [payment, setPayment] = useState<"BKASH" | "NAGAD" | "CASH">("BKASH");
   const [trxId, setTrxId] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
-  const [copied, setCopied] = useState("");
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isCOD, setIsCOD] = useState(false);
 
-  const [bkashNumber, setBkashNumber] = useState("");
-  const [nagadNumber, setNagadNumber] = useState("");
-  const [bkashEnabled, setBkashEnabled] = useState(false);
-  const [nagadEnabled, setNagadEnabled] = useState(false);
-  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  // ONE FILE - PaymentBox
+  const pay = usePaymentSettings();
+  const { payment, setPayment, activeEnabled, activeLabel, settingsLoaded, bkashEnabled, nagadEnabled, rocketEnabled } = pay;
 
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("cart") || "[]");
       setCart(Array.isArray(saved) ? saved : []);
     } catch { setCart([]); }
-    loadSettings();
+    setIsLoggedIn(!!getToken());
+    autoFillUser();
   }, []);
 
-  async function loadSettings() {
-    try {
-      const data: any = await api("/payments/settings");
-      const obj: any = data?.settings || data?.data || data || {};
-      const b = String(obj.bkash || obj.bkashNumber || "").trim();
-      const n = String(obj.nagad || obj.nagadNumber || "").trim();
-      // Check ALL possible field names from backend
-      const bOn = obj.bkashEnabled ?? obj.bkash_enabled ?? obj.enableBkash ?? obj.bkashOn ?? obj.bkash_status;
-      const nOn = obj.nagadEnabled ?? obj.nagad_enabled ?? obj.enableNagad ?? obj.nagadOn ?? obj.nagad_status;
-
-      // If backend does NOT send enabled field at all, treat number as ON (old behavior)
-      // If backend sends OFF, then respect OFF
-      const bEnabled = bOn === undefined ? !!b : isOn(bOn);
-      const nEnabled = nOn === undefined ? !!n : isOn(nOn);
-
-      if (b) setBkashNumber(b);
-      if (n) setNagadNumber(n);
-      setBkashEnabled(bEnabled && !!b);
-      setNagadEnabled(nEnabled && !!n);
-
-      // Auto-switch payment if current one is OFF
-      if (payment === "BKASH" && !bEnabled) {
-        if (nEnabled) setPayment("NAGAD");
-        else setPayment("CASH");
-      }
-      if (payment === "NAGAD" && !nEnabled) {
-        setPayment("CASH");
-      }
-    } catch (e) {
-      console.log("Settings fetch failed:", e);
-    } finally {
-      setSettingsLoaded(true);
+  // ✅ AUTO-FILL - Same as Checkout
+  async function autoFillUser() {
+    // 1. localStorage first - instant
+    const saved = getSavedUser();
+    if (saved) {
+      if (saved.name) setName(saved.name);
+      if (saved.phone || saved.phoneNumber || saved.mobile) setPhone(saved.phone || saved.phoneNumber || saved.mobile);
+      if (saved.name || saved.phone) return;
     }
+    // 2. Backend /auth/me - if localStorage empty
+    try {
+      const me: any = await api("/auth/me").catch(() => null);
+      const u = me?.user || me?.data || me;
+      if (u) {
+        if (u.name) setName(u.name);
+        if (u.phone || u.phoneNumber || u.mobile) setPhone(u.phone || u.phoneNumber || u.mobile);
+      }
+    } catch {}
+  }
+
+  function goToSignup() {
+    try { localStorage.setItem("redirectAfterLogin", "/cart"); } catch {}
+    router.push("/register");
   }
 
   function saveCart(next: CartItem[]) {
@@ -108,35 +107,28 @@ export default function CartPage() {
     saveCart(cart.filter((it) => !(String(it.id) === String(id) && it.type === type)));
   }
 
-  function copyNumber(num: string, label: string) {
-    if (!num) return;
-    navigator.clipboard?.writeText(num);
-    setCopied(label);
-    setTimeout(() => setCopied(""), 2000);
-  }
-
   const total = cart.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
   const hasPhysical = cart.some((it) => it.type === "PHYSICAL");
-
-  // Only show number if Enabled = ON
-  const activeNumber = payment === "BKASH" ? (bkashEnabled ? bkashNumber : "") : payment === "NAGAD" ? (nagadEnabled ? nagadNumber : "") : "";
-  const activeLabel = payment === "BKASH" ? "bKash" : payment === "NAGAD" ? "Nagad" : "";
-  const activeEnabled = payment === "BKASH" ? bkashEnabled : payment === "NAGAD" ? nagadEnabled : true;
-
-  const availablePayments = (["BKASH", "NAGAD", "CASH"] as const).filter((m) => {
-    if (m === "BKASH") return bkashEnabled;
-    if (m === "NAGAD") return nagadEnabled;
-    return true;
-  });
+  const isFree = cart.length > 0 && total === 0;
+  const effectivePayment = isCOD ? "COD" : payment;
 
   async function checkout() {
     setError("");
+    const token = getToken();
+    if (!token) {
+      setError("Buy korte hole age Student hisebe Sign Up / Login korte hobe!");
+      setTimeout(() => goToSignup(), 800);
+      return;
+    }
     if (cart.length === 0) { setError("Cart is empty."); return; }
     if (!name.trim()) { setError("Please enter your name."); return; }
-    if (!phone.trim()) { setError("Please enter phone number."); return; }
+    if (!phone.trim() || String(phone).replace(/[^0-9]/g, "").length < 11) { setError("Please enter valid phone number (11 digits)."); return; }
     if (hasPhysical && !address.trim()) { setError("Please enter delivery address for Physical book."); return; }
-    if (payment !== "CASH" && !activeEnabled) { setError(`${activeLabel} is currently OFF. Please choose another payment.`); return; }
-    if (payment !== "CASH" && !trxId.trim()) { setError("Please enter Transaction ID (TrxID)."); return; }
+    if (isCOD && !hasPhysical) { setError("Cash on Delivery is only for Physical books."); return; }
+    if (!isFree) {
+      if (!isCOD && !activeEnabled) { setError(`${activeLabel} is currently OFF. Please choose another payment.`); return; }
+      if (!isCOD && !trxId.trim()) { setError("Please enter Transaction ID (TrxID)."); return; }
+    }
     setLoading(true);
     try {
       await api("/book-orders", {
@@ -150,16 +142,23 @@ export default function CartPage() {
           name: name.trim(),
           phone: phone.trim(),
           address: hasPhysical ? address.trim() : "PDF - No delivery",
-          paymentMethod: payment,
-          trxId: payment === "CASH" ? "CASH" : trxId.trim(),
+          paymentMethod: isFree ? "FREE" : effectivePayment,
+          trxId: isFree ? null : isCOD ? null : trxId.trim(),
           total,
         },
       });
-      setSuccess("Order placed! Admin will verify your payment. PDF will appear in My Books after approval.");
+      setSuccess(isFree ? "Free order placed! Go to My Books - PDF is ready instantly." : isCOD ? "COD Order placed! Pay cash when Physical book arrives." : "Order placed! Admin will verify your payment. PDF will appear in My Books after approval.");
       saveCart([]);
       setTrxId("");
+      setTimeout(() => router.push("/student/my-books"), 2000);
     } catch (e: any) {
-      setError(e?.message || "Checkout failed.");
+      const msg = e?.message || "Checkout failed.";
+      if (msg.toLowerCase().includes("login") || msg.includes("401") || msg.includes("unauthorized") || msg.includes("authenticated")) {
+        setError("Login required. Please Sign Up / Login as Student first.");
+        setTimeout(() => goToSignup(), 800);
+      } else {
+        setError(msg);
+      }
     } finally { setLoading(false); }
   }
 
@@ -169,6 +168,14 @@ export default function CartPage() {
     <div className="min-h-screen bg-[#0B1220] text-white">
       <div className="mx-auto max-w-5xl px-4 py-8">
         <h1 className="text-2xl font-black">🛒 My Cart ({cart.length})</h1>
+
+        {!isLoggedIn && cart.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3">
+            <p className="text-sm font-bold text-amber-200">🔒 Buy korte hole age Sign Up / Login korte hobe! Cart save thakbe.</p>
+            <button onClick={goToSignup} className="rounded-full bg-[#2dd4bf] px-5 py-2 text-sm font-black text-[#0B1220]">Sign Up / Login →</button>
+          </div>
+        )}
+
         {error && <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
         {success && <div className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">{success}</div>}
 
@@ -189,8 +196,8 @@ export default function CartPage() {
                 </div>
                 <div className="flex-1">
                   <p className="font-bold text-white">{it.title}</p>
-                  <p className="text-xs text-slate-400">{it.type} • Digital • {it.category || ""}</p>
-                  <p className="mt-1 text-sm font-black text-[#2dd4bf]">৳{Number(it.price) * Number(it.qty)} {it.type === "PDF" ? "(Fixed Qty 1)" : ""}</p>
+                  <p className="text-xs text-slate-400">{it.type} • {it.type === "PDF" ? (Number(it.price) === 0 ? "FREE - Drive" : "PAID - Server") : "Physical - Delivery"} • {it.category || ""}</p>
+                  <p className="mt-1 text-sm font-black text-[#2dd4bf]">{Number(it.price) === 0 ? "FREE" : `৳${Number(it.price) * Number(it.qty)}`} {it.type === "PDF" ? "(Fixed Qty 1)" : ""}</p>
                   <div className="mt-2 flex items-center gap-3">
                     {it.type === "PDF" ? (
                       <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-slate-200">Qty: 1 (PDF)</span>
@@ -209,10 +216,11 @@ export default function CartPage() {
             {cart.length > 0 && <button onClick={() => saveCart([])} className="text-sm font-bold text-red-400">Clear Cart</button>}
             {cart.length > 0 && (
               <div className="rounded-xl border border-emerald-500/20 bg-[#10263A] p-4">
+                <p className="text-xs text-emerald-300">✓ Auto-filled from your account - you can change it</p>
                 {hasPhysical ? (
-                  <p className="text-sm font-bold text-emerald-300">📦 Physical Order - Delivery address needed.</p>
+                  <p className="mt-2 text-sm font-bold text-emerald-300">📦 Physical Order - Delivery address needed.</p>
                 ) : (
-                  <p className="text-sm font-bold text-emerald-300">✅ PDF Order - No delivery address needed. PDF will be available in My Books after payment.</p>
+                  <p className="mt-2 text-sm font-bold text-emerald-300">✅ PDF Order - No delivery address needed.</p>
                 )}
                 {hasPhysical && (
                   <div className="mt-3">
@@ -236,54 +244,43 @@ export default function CartPage() {
             <div className="rounded-xl border border-white/10 bg-[#10263A] p-5">
               <h2 className="font-black text-white">Order Summary</h2>
               <div className="mt-3 flex justify-between text-sm text-slate-300"><span>Items</span><span className="text-white">{cart.length}</span></div>
-              <div className="mt-1 flex justify-between font-black text-white"><span>Total</span><span className="text-[#2dd4bf]">৳{total}</span></div>
+              <div className="mt-1 flex justify-between font-black text-white"><span>Total</span><span className="text-[#2dd4bf]">{total === 0 ? "FREE" : `৳${total}`}</span></div>
 
-              <p className="mt-4 text-sm font-bold text-slate-200">Payment Method</p>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {(["BKASH", "NAGAD", "CASH"] as const).map((m) => {
-                  const isVisible = m === "CASH" || (m === "BKASH" ? bkashEnabled : nagadEnabled);
-                  if (!settingsLoaded) return <button key={m} disabled className="rounded-lg border border-white/10 bg-[#0B1220] py-2 text-xs font-bold text-slate-500">...</button>;
-                  if (!isVisible) return null;
-                  return (
-                    <button key={m} onClick={() => setPayment(m)} className={`rounded-lg border py-2 text-xs font-bold ${payment === m ? "border-[#2dd4bf] bg-[#2dd4bf]/15 text-[#2dd4bf]" : "border-white/10 bg-[#0B1220] text-slate-400"}`}>
-                      {m === "CASH" ? "Cash" : m}
-                    </button>
-                  );
-                })}
-              </div>
-              {settingsLoaded && !bkashEnabled && !nagadEnabled && (
-                <p className="mt-2 text-xs text-amber-300">bKash / Nagad are OFF in Admin Settings. Only Cash available.</p>
-              )}
-
-              {payment !== "CASH" && (
-                <div className="mt-4 rounded-lg border border-pink-500/20 bg-pink-500/10 p-3">
-                  {!settingsLoaded ? (
-                    <p className="text-xs text-slate-400">Loading payment number...</p>
-                  ) : activeNumber ? (
-                    <>
-                      <p className="text-xs text-pink-200">Send <b>৳{total}</b> to {activeLabel} number below, then enter TrxID:</p>
-                      <div className="mt-2 flex items-center justify-between rounded-lg bg-[#0B1220] px-3 py-2">
-                        <span className="text-lg font-black tracking-wider text-white">{activeNumber}</span>
-                        <button onClick={() => copyNumber(activeNumber, activeLabel)} className="rounded-full bg-[#2dd4bf] px-3 py-1 text-xs font-bold text-[#0B1220]">
-                          {copied === activeLabel ? "✓ Copied" : "Copy"}
-                        </button>
-                      </div>
-                      <p className="mt-1 text-xs text-pink-300">Send Money (not Recharge) to this Personal number.</p>
-                    </>
-                  ) : (
-                    <p className="text-xs font-bold text-red-400">⚠ {activeLabel} is OFF in Admin Settings. Please choose another payment.</p>
-                  )}
+              {isFree ? (
+                <div className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4">
+                  <p className="text-sm font-bold text-emerald-300">🎁 FREE Book - No Payment Needed</p>
+                  <p className="mt-1 text-xs text-emerald-200/80">No bKash / Nagad / Rocket number, no TrxID needed. Just enter name + phone and click Get Free Book.</p>
                 </div>
-              )}
-              {payment === "CASH" && <p className="mt-3 rounded-lg bg-white/5 p-3 text-xs text-slate-400">Cash on Delivery - Pay when Physical book arrives.</p>}
+              ) : (
+                <>
+                  {/* ONE FILE - PaymentBox for bKash / Nagad / Rocket */}
+                  {!isCOD && <div className="mt-4"><PaymentBox total={total} trxId={trxId} setTrxId={setTrxId} {...pay} /></div>}
 
-              {payment !== "CASH" && (
-                <input value={trxId} onChange={(e) => setTrxId(e.target.value)} placeholder="Transaction ID (TrxID)" className={`${inputCls} mt-3`} />
+                  {/* COD - Only for Physical */}
+                  {hasPhysical && (
+                    <button onClick={() => setIsCOD(!isCOD)} className={`mt-3 w-full rounded-lg border py-2.5 text-xs font-bold ${isCOD ? "border-[#2dd4bf] bg-[#2dd4bf]/15 text-[#2dd4bf]" : "border-white/10 bg-[#0B1220] text-slate-400"}`}>
+                      {isCOD ? "✓ COD Selected - Cash on Delivery" : "COD - Cash on Delivery"}
+                    </button>
+                  )}
+                  {isCOD && (
+                    <div className="mt-3 rounded-lg bg-white/5 p-3">
+                      <p className="text-xs font-bold text-slate-200">Cash on Delivery - Pay ৳{total} when Physical book arrives.</p>
+                      <p className="text-xs text-slate-400 mt-1">No TrxID needed.</p>
+                    </div>
+                  )}
+                  {settingsLoaded && !bkashEnabled && !nagadEnabled && !rocketEnabled && hasPhysical && !isCOD && (
+                    <p className="mt-2 text-xs text-amber-300">bKash / Nagad / Rocket are OFF. Only COD available.</p>
+                  )}
+                </>
               )}
 
-              <button onClick={checkout} disabled={loading} className="mt-4 w-full rounded-full bg-[#2dd4bf] py-2.5 text-sm font-bold text-[#0B1220] disabled:opacity-60">
-                {loading ? "Placing..." : `Checkout • ৳${total}`}
-              </button>
+              {!isLoggedIn ? (
+                <button onClick={goToSignup} className="mt-4 w-full rounded-full bg-amber-400 py-2.5 text-sm font-black text-[#0B1220]">🔒 Sign Up / Login to Buy</button>
+              ) : (
+                <button onClick={checkout} disabled={loading} className="mt-4 w-full rounded-full bg-[#2dd4bf] py-2.5 text-sm font-bold text-[#0B1220] disabled:opacity-60">
+                  {loading ? "Placing..." : isFree ? "🎁 Get Free Book • ৳0" : isCOD ? `Place COD Order • ৳${total}` : `Checkout • ৳${total}`}
+                </button>
+              )}
               <button onClick={() => router.push("/books")} className="mt-2 w-full rounded-full border border-white/15 bg-transparent py-2.5 text-sm font-bold text-white">Continue Shopping</button>
             </div>
           </div>

@@ -23,8 +23,10 @@ const getSettings = async() => {
     return {
         bkash: result.bkash || "",
         nagad: result.nagad || "",
+        rocket: result.rocket || "", // <-- ADDED ROCKET
         bkash_enabled: result.bkash_enabled === undefined ? "true" : result.bkash_enabled,
         nagad_enabled: result.nagad_enabled === undefined ? "true" : result.nagad_enabled,
+        rocket_enabled: result.rocket_enabled === undefined ? "true" : result.rocket_enabled, // <-- ADDED
         exam_price: result.exam_price || String(PAYMENT_AMOUNT),
         free_trial_enabled: result.free_trial_enabled === undefined ? "true" : result.free_trial_enabled,
         free_trial_days: result.free_trial_days || String(DEFAULT_TRIAL_DAYS),
@@ -117,12 +119,13 @@ exports.submitPayment = async(req, res) => {
         const studentId = req.user.id;
         const method = String(req.body.method || "").toLowerCase().trim();
         const transactionId = String(req.body.transactionId || "").trim();
-        if (!["bkash", "nagad"].includes(method)) return res.status(400).json({ message: "Please select a valid payment method" });
+        if (!["bkash", "nagad", "rocket"].includes(method)) return res.status(400).json({ message: "Please select a valid payment method" }); // <-- ROCKET ADDED
         if (!transactionId || transactionId.length > 100) return res.status(400).json({ message: "Please enter a valid transaction ID" });
         const settings = await getSettings();
         // NEW: check enabled flag
         if (method === "bkash" && settings.bkash_enabled === "false") return res.status(400).json({ message: "bKash payment is currently disabled by admin" });
         if (method === "nagad" && settings.nagad_enabled === "false") return res.status(400).json({ message: "Nagad payment is currently disabled by admin" });
+        if (method === "rocket" && settings.rocket_enabled === "false") return res.status(400).json({ message: "Rocket payment is currently disabled by admin" }); // <-- ADDED
         if (!settings[method]) return res.status(400).json({ message: `${method} payment is not currently available` });
         const existingPending = await prisma.paymentRequest.findFirst({ where: { studentId, status: "PENDING" } });
         if (existingPending) return res.status(409).json({ message: "You already have a pending payment request", payment: existingPending });
@@ -229,14 +232,12 @@ exports.freeApprovePayment = async(req, res) => {
         if (!payment) return res.status(404).json({ message: "Payment request not found" });
         if (payment.status !== "PENDING") return res.status(409).json({ message: "This payment request has already been processed" });
 
-        // If category is Exam, need at least 1 exam. If Book only, examIds can be empty.
         const isExamCategory = category.includes("Exam") || category.includes("Full Free");
         if (isExamCategory && examIds.length === 0) {
             return res.status(400).json({ message: "Please select at least one exam to unlock for free" });
         }
 
-        await prisma.$transaction(async (tx) => {
-            // Mark as APPROVED but amount = 0, method = free
+        await prisma.$transaction(async(tx) => {
             await tx.paymentRequest.update({
                 where: { id: paymentId },
                 data: { status: "APPROVED", amount: 0, method: "free", transactionId: `FREE-${paymentId}-${Date.now()}` },
@@ -268,14 +269,12 @@ exports.grantFreeAccess = async(req, res) => {
 
         if (!email && !phone) return res.status(400).json({ message: "Student email or phone is required" });
 
-        // Find student by email OR phone
         let student = null;
         if (email) student = await prisma.student.findFirst({ where: { email } });
         if (!student && phone) student = await prisma.student.findFirst({ where: { phone } });
         if (!student) return res.status(404).json({ message: "Student not found with this email/phone. Ask student to register first." });
 
         const isExamCategory = category.includes("Exam") || category.includes("Full Free");
-        // For direct grant without examIds, unlock ALL exams matching student's targetExam
         let finalExamIds = examIds;
         if (isExamCategory && finalExamIds.length === 0) {
             const exams = await prisma.exam.findMany({ where: { targetExam: student.targetExam }, select: { id: true } });
@@ -339,15 +338,17 @@ exports.getPaymentSettings = async(req, res) => {
 };
 
 // --------------------------------------------------
-// ADMIN: UPDATE PAYMENT SETTINGS - NOW WITH DELIVERY + bKash/Nagad ON/OFF + exam_price
+// ADMIN: UPDATE PAYMENT SETTINGS - NOW WITH DELIVERY + bKash/Nagad/Rocket ON/OFF + exam_price
 // --------------------------------------------------
 exports.updatePaymentSettings = async(req, res) => {
     try {
         const {
             bkash,
             nagad,
+            rocket, // <-- ADDED
             bkash_enabled,
             nagad_enabled,
+            rocket_enabled, // <-- ADDED
             exam_price,
             free_trial_enabled,
             free_trial_days,
@@ -374,9 +375,11 @@ exports.updatePaymentSettings = async(req, res) => {
 
         if (bkash !== undefined) updates.push({ key: "bkash", value: String(bkash).trim() });
         if (nagad !== undefined) updates.push({ key: "nagad", value: String(nagad).trim() });
+        if (rocket !== undefined) updates.push({ key: "rocket", value: String(rocket).trim() }); // <-- ADDED
 
         pushBool("bkash_enabled", bkash_enabled);
         pushBool("nagad_enabled", nagad_enabled);
+        pushBool("rocket_enabled", rocket_enabled); // <-- ADDED
         pushBool("free_trial_enabled", free_trial_enabled);
         pushBool("exam_offer_enabled", exam_offer_enabled);
         pushBool("delivery_free", delivery_free);

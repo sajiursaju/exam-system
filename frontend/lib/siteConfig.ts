@@ -16,8 +16,9 @@ export const navLinks = [
   { label: "Online Exams", href: "/online-exams" },
   { label: "Courses", href: "/tutorials" },
   { label: "Pricing", href: "/pricing" },
-  { label: "Our Students", href: "/#our-students" },
+  { label: "Our Students", href: "/our-students" },
   { label: "FAQ", href: "/faq" },
+  { label: "Books", href: "/books" },
 ];
 
 export const categories = [

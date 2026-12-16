@@ -25,6 +25,7 @@ type Book = {
   pageCount?: number;
   stock?: number;
   system?: string;
+  isPublished?: boolean;
 };
 
 export default function BooksSection() {
@@ -40,6 +41,7 @@ export default function BooksSection() {
       try {
         const data: any = await api("/books");
         const list = data?.books || data?.data || (Array.isArray(data) ? data : []);
+        console.log("BOOKS API:", list); // ✅ Check in console if sahu is here
         setBooks(list);
       } catch {
         setBooks([]);
@@ -69,16 +71,30 @@ export default function BooksSection() {
     return "";
   }
 
-  function isPhysical(book: Book): boolean {
+  // ✅ FIXED - Check PDF and Physical separately, a book can have BOTH
+  function hasPDF(book: Book): boolean {
+    // FREE book: system FREE, pdfPrice 0 -> has PDF
+    // PAID book: pdfPrice > 0 -> has PDF
+    // If pdfPrice is null and system is FREE -> has PDF (Drive)
+    if (book.system === "FREE") return true;
+    return book.pdfPrice !== undefined && book.pdfPrice !== null;
+  }
+  function hasPhysical(book: Book): boolean {
     return book.physicalPrice != null && Number(book.physicalPrice) > 0;
   }
   function isPDF(book: Book): boolean {
-    return !isPhysical(book);
+    // For card display: if book has PDF and no Physical, show as PDF
+    // If book has BOTH, we still show PDF card (main) - user can choose type in detail page
+    return hasPDF(book);
+  }
+  function isPhysical(book: Book): boolean {
+    return hasPhysical(book) && !hasPDF(book);
   }
 
   function getPrice(book: Book): number {
-    if (isPhysical(book)) return Number(book.physicalPrice) || 0;
+    // ✅ PDF price first, because your sahu book is PDF Tk 111
     if (book.pdfPrice !== undefined && book.pdfPrice !== null) return Number(book.pdfPrice) || 0;
+    if (book.physicalPrice !== undefined && book.physicalPrice !== null) return Number(book.physicalPrice) || 0;
     return Number(book.price) || 0;
   }
 
@@ -90,10 +106,10 @@ export default function BooksSection() {
     e.stopPropagation();
     const price = getPrice(book);
     const cover = getCover(book);
-    const physical = isPhysical(book);
-    // FIX: Navbar reads "book-cart", cart page reads "cart" - save to BOTH
+    // ✅ PDF is default type for this card, Physical only if book has NO PDF
+    const type = hasPDF(book) ? "PDF" : "PHYSICAL";
     const cart = JSON.parse(localStorage.getItem("book-cart") || localStorage.getItem("cart") || "[]");
-    const existing = cart.find((it: any) => String(it.id) === String(book.id) && it.type === (physical ? "PHYSICAL" : "PDF"));
+    const existing = cart.find((it: any) => String(it.id) === String(book.id) && it.type === type);
     if (existing) {
       if (existing.type !== "PDF") existing.qty += 1;
       setToast(`${book.title} already in cart`);
@@ -104,7 +120,7 @@ export default function BooksSection() {
         title: book.title,
         author: book.author,
         price,
-        type: physical ? "PHYSICAL" : "PDF",
+        type,
         category: book.category,
         cover,
         image: cover,
@@ -123,8 +139,8 @@ export default function BooksSection() {
   }
 
   const filtered = books.filter((b) => {
-    if (typeFilter === "PDF" && !isPDF(b)) return false;
-    if (typeFilter === "Physical Book" && isPDF(b)) return false;
+    if (typeFilter === "PDF" && !hasPDF(b)) return false;
+    if (typeFilter === "Physical Book" && !hasPhysical(b)) return false;
     if (search && !b.title.toLowerCase().includes(search.toLowerCase()) && !(b.author || "").toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
@@ -157,8 +173,8 @@ export default function BooksSection() {
             const price = getPrice(book);
             const cover = getCover(book);
             const pages = getPages(book);
-            const pdf = isPDF(book);
-            const physical = !pdf;
+            const pdf = hasPDF(book);
+            const physical = hasPhysical(book);
             return (
               <div key={book.id} className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                 <div onClick={() => router.push(`/books/${book.slug || book.id}`)} className="relative cursor-pointer overflow-hidden bg-slate-100">
@@ -175,7 +191,7 @@ export default function BooksSection() {
                     <span className="absolute right-2 top-2 rounded-full bg-green-500 px-2 py-0.5 text- font-bold text-white">Stock: {book.stock ?? 0}</span>
                   )}
                   {pdf && <span className="absolute bottom-2 left-2 rounded bg-red-600 px-1.5 py-0.5 text- font-black text-white">PDF</span>}
-                  {physical && <span className="absolute bottom-2 left-2 rounded bg-green-600 px-1.5 py-0.5 text- font-black text-white">Physical</span>}
+                  {!pdf && physical && <span className="absolute bottom-2 left-2 rounded bg-green-600 px-1.5 py-0.5 text- font-black text-white">Physical</span>}
                 </div>
                 <div className="p-2.5">
                   <h3 onClick={() => router.push(`/books/${book.slug || book.id}`)} className="cursor-pointer truncate text-sm font-bold text-slate-900">{book.title}</h3>

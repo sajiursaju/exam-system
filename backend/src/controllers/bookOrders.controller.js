@@ -1,60 +1,30 @@
-// src/controllers/bookOrders.controller.js
-const db = require("../lib/" + "prisma");
+﻿const db = require("../lib/prisma");
 const asyncHandler = require("../lib/asyncHandler");
 const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
 
-// --- AUTO-FIND real enum from schema.prisma ---
-function getCashMethod() {
-    try {
-        const p1 = path.join(__dirname, "..", "..", "prisma", "schema.prisma");
-        const p2 = path.join(__dirname, "..", "..", "backend", "prisma", "schema.prisma");
-        let text = "";
-        if (fs.existsSync(p1)) text = fs.readFileSync(p1, "utf8");
-        else if (fs.existsSync(p2)) text = fs.readFileSync(p2, "utf8");
-        else return "BKASH";
-        const start = text.indexOf("enum BookPaymentMethod");
-        if (start === -1) return "BKASH";
-        const open = text.indexOf("{", start);
-        const close = text.indexOf("}", open);
-        const inside = text.slice(open + 1, close);
-        const lines = inside.split("\n");
-        const values = [];
-        for (let i = 0; i < lines.length; i++) {
-            const l = lines[i].trim();
-            if (!l) continue;
-            if (l.startsWith("//")) continue;
-            if (l.startsWith("#")) continue;
-            const first = l.split(" ")[0];
-            if (first) values.push(first);
-        }
-        console.log("REAL BookPaymentMethod values:", values);
-        for (let j = 0; j < values.length; j++) {
-            const up = values[j].toUpperCase();
-            if (up !== "BKASH" && up !== "NAGAD") return values[j];
-        }
-        return "BKASH";
-    } catch (e) {
-        console.log("Enum read failed", e.message);
-        return "BKASH";
-    }
-}
-
-const CASH_METHOD = getCashMethod();
-console.log("Using CASH_METHOD =", CASH_METHOD);
+// --- YOUR LOGIC ---
+// FREE (Drive) -> View + Download, no payment, no TrxID, total 0, auto-PAID
+// PAID PDF (Server) -> View ONLY, no Download, bKash/Nagad/Rocket + TrxID
+// PHYSICAL -> Advance (bKash/Nagad/Rocket + TrxID) OR COD (Name+Phone+Address, no TrxID)
+// âœ… ALL BOOKS -> Must Sign Up as Student first, so student can track in My Books
 
 function normalizePaymentMethod(raw) {
     const key = String(raw || "").trim().toUpperCase().replace(/[\s_-]/g, "");
     if (key === "BKASH") return "BKASH";
     if (key === "NAGAD") return "NAGAD";
-    if (key === "CASH" || key === "COD" || key === "CASHONDELIVERY") return CASH_METHOD;
+    if (key === "ROCKET") return "ROCKET";
+    if (key === "SSLcommerz" || key === "SSLCOMMERZ") return "SSLCOMMERZ";
+    if (key === "CASH" || key === "COD" || key === "CASHONDELIVERY") return "COD";
+    if (key === "FREE" || key === "FREEB00K" || key === "NO_PAYMENT") return "FREE";
     return null;
 }
 
 function calcPrice(book, type) {
+    if (book.system === "FREE" && type === "PDF") return 0;
     const base = type === "PDF" ? book.pdfPrice : book.physicalPrice;
-    if (!base) return null;
+    if (base == null) return null;
     if (book.offerActive && book.discountPercent > 0) {
         return Math.round(base - (base * book.discountPercent) / 100);
     }
@@ -65,6 +35,74 @@ function getBookIdFromItem(it) {
     if (it.bookId) return Number(it.bookId);
     if (it.book && it.book.id) return Number(it.book.id);
     if (it.id) return Number(it.id);
+    return null;
+}
+
+function safeBook(book, orderStatus) {
+    if (!book) return null;
+    const copy = {};
+    const keys = Object.keys(book);
+    for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (k === "pdfFile") continue;
+        if (k === "driveLink") continue;
+        copy[k] = book[k];
+    }
+    copy.driveLink = book.system === "FREE" ? book.driveLink : undefined;
+    copy.hasPdfFile = !!book.pdfFile;
+    return copy;
+}
+
+function findPdfFile(pdfFile) {
+    if (!pdfFile) return null;
+    const fileName = String(pdfFile).split("/").pop().split("\\").pop();
+    if (!fileName) return null;
+    const candidates = [
+        path.join(__dirname, "..", "..", "uploads", "books", fileName),
+        path.join(__dirname, "..", "..", "uploads", "paid-pdfs", fileName),
+        path.join(__dirname, "..", "..", "private_uploads", "books", fileName),
+        path.join(__dirname, "..", "..", "uploads", "pdfs", fileName),
+        path.join(__dirname, "..", "..", "uploads", fileName),
+        path.join(process.cwd(), "uploads", "books", fileName),
+        path.join(process.cwd(), "backend", "uploads", "books", fileName),
+        path.join(process.cwd(), String(pdfFile)),
+        path.join(process.cwd(), "backend", String(pdfFile)),
+        path.join(__dirname, "..", "..", String(pdfFile)),
+    ];
+    for (let i = 0; i < candidates.length; i++) {
+        if (fs.existsSync(candidates[i])) return candidates[i];
+    }
+    return null;
+}
+
+async function findDuplicatePdfItem(bookId, studentId, phone) {
+    const orderWhere = { status: { in: ["PAID", "PENDING"] } };
+    if (studentId) orderWhere.studentId = studentId;
+    else if (phone) orderWhere.phone = phone;
+    else return null;
+    const dup = await db.bookOrderItem.findFirst({
+        where: { bookId: bookId, type: "PDF", order: orderWhere },
+        include: { order: true, book: true },
+    });
+    return dup;
+}
+
+// âœ… NEW - Find item by viewToken OR by Order ID (for old Order #4)
+async function findViewItem(token) {
+    let item = await db.bookOrderItem.findUnique({
+        where: { viewToken: String(token) },
+        include: { order: true, book: true },
+    });
+    if (item) return item;
+    // Fallback: token is Order ID
+    const orderId = Number(token);
+    if (!isNaN(orderId)) {
+        item = await db.bookOrderItem.findFirst({
+            where: { orderId: orderId, type: "PDF" },
+            include: { order: true, book: true },
+        });
+        if (item) return item;
+    }
     return null;
 }
 
@@ -80,106 +118,124 @@ const createBookOrder = asyncHandler(async(req, res) => {
         const rawPaymentMethod = req.body.paymentMethod;
         const transactionIdRaw = req.body.transactionId || req.body.trxId || null;
 
-        // --- GUARD 1: Payment method whitelist - anyone tries HACK, stop here, no crash ---
-        const paymentMethod = normalizePaymentMethod(rawPaymentMethod);
-        if (!paymentMethod) {
-            return res.status(400).json({ success: false, message: "Invalid payment method. Use BKASH, NAGAD or CASH only." });
-        }
-
-        // --- GUARD 2: Phone ---
-        if (!phone || String(phone).replace(/[^0-9]/g, "").length < 11) {
-            return res.status(400).json({ success: false, message: "Valid phone number required" });
-        }
-
-        // --- GUARD 3: TrxID for BKASH / NAGAD ---
-        if (paymentMethod !== CASH_METHOD && !transactionIdRaw) {
-            return res.status(400).json({ success: false, message: "Transaction ID (TrxID) required for BKASH / NAGAD" });
-        }
-        const transactionId = paymentMethod === CASH_METHOD ? "CASH" : transactionIdRaw;
-
-        // --- GUARD 4: Items ---
         let rawItems = [];
         if (Array.isArray(req.body.items) && req.body.items.length > 0) {
             rawItems = req.body.items.map((it) => {
                 const qtyRaw = it.qty || it.quantity || 1;
-                return {
-                    bookId: getBookIdFromItem(it),
-                    type: it.type,
-                    qty: it.type === "PDF" ? 1 : Math.max(1, Math.floor(Number(qtyRaw))),
-                };
+                return { bookId: getBookIdFromItem(it), type: it.type, qty: it.type === "PDF" ? 1 : Math.max(1, Math.floor(Number(qtyRaw))) };
             });
         } else if (bookId && type) {
             const qtyRaw2 = req.body.qty || req.body.quantity || 1;
-            rawItems = [{
-                bookId: Number(bookId),
-                type: type,
-                qty: type === "PDF" ? 1 : Math.max(1, Math.floor(Number(qtyRaw2))),
-            }];
+            rawItems = [{ bookId: Number(bookId), type: type, qty: type === "PDF" ? 1 : Math.max(1, Math.floor(Number(qtyRaw2))) }];
         } else {
             return res.status(400).json({ success: false, message: "No book selected" });
         }
 
         let total = 0;
         const pricedItems = [];
-        for (const ri of rawItems) {
+        let hasPhysical = false;
+        let allFree = true;
+
+        for (let idx = 0; idx < rawItems.length; idx++) {
+            const ri = rawItems[idx];
             if (!ri.bookId || !ri.type) return res.status(400).json({ success: false, message: "Missing required fields" });
             if (ri.type !== "PDF" && ri.type !== "PHYSICAL") return res.status(400).json({ success: false, message: "Invalid book type" });
             const book = await db.book.findUnique({ where: { id: ri.bookId } });
             if (!book) return res.status(404).json({ success: false, message: "Book not found" });
-            if (!book.isActive) return res.status(400).json({ success: false, message: "Book is not available" });
+            if (book.isPublished === false) return res.status(400).json({ success: false, message: "Book is not available" });
             const price = calcPrice(book, ri.type);
-            if (!price) return res.status(400).json({ success: false, message: ri.type + " version not available" });
+            if (price == null) return res.status(400).json({ success: false, message: ri.type + " version not available" });
+            if (price > 0) allFree = false;
             if (ri.type === "PHYSICAL") {
-                if (!address) return res.status(400).json({ success: false, message: "Address required for printed book" });
-                if (book.stock < ri.qty) return res.status(400).json({ success: false, message: "Only " + book.stock + " in stock for " + book.title + ", you asked for " + ri.qty });
+                hasPhysical = true;
+                if (book.stock < ri.qty) return res.status(400).json({ success: false, message: "Only " + book.stock + " in stock for " + book.title });
             }
             total += price * ri.qty;
-            pricedItems.push({ bookId: book.id, type: ri.type, price: price, qty: ri.qty });
+            pricedItems.push({ bookId: book.id, type: ri.type, price: price, qty: ri.qty, system: book.system, title: book.title });
         }
 
-        let studentId = null;
+        let studentIdEarly = null;
         if (req.user && (req.user.role === "student" || req.user.role === "STUDENT")) {
-            studentId = req.user.id;
+            studentIdEarly = req.user.id;
+        }
+        if (!studentIdEarly) {
+            return res.status(401).json({
+                success: false,
+                code: "LOGIN_REQUIRED",
+                message: "Please Sign Up as Student first to buy any book. Your book will be saved in My Books so you can track it.",
+                redirect: "/register?role=student",
+            });
         }
 
-        const dbItems = [];
-        for (const pi of pricedItems) {
-            for (let i = 0; i < pi.qty; i++) {
-                dbItems.push({
-                    bookId: pi.bookId,
-                    type: pi.type,
-                    price: pi.price,
-                    downloadToken: null,
-                    downloadExpiresAt: null,
-                    downloadLimit: 3,
-                });
+        for (let d = 0; d < pricedItems.length; d++) {
+            const pi = pricedItems[d];
+            if (pi.type !== "PDF") continue;
+            const dup = await findDuplicatePdfItem(pi.bookId, studentIdEarly, phone);
+            if (dup) {
+                if (dup.order.status === "PAID") {
+                    return res.status(400).json({ success: false, code: "ALREADY_PURCHASED", message: "You already bought this PDF: " + (pi.title || "") + ". Go to My Books to view it.", bookId: pi.bookId, orderId: dup.order.id });
+                }
+                if (dup.order.status === "PENDING") {
+                    return res.status(400).json({ success: false, code: "PAYMENT_PENDING", message: "You already ordered this PDF: " + (pi.title || "") + ". Payment is pending for admin approval. Please wait.", bookId: pi.bookId, orderId: dup.order.id });
+                }
             }
         }
+
+        let paymentMethod = normalizePaymentMethod(rawPaymentMethod);
+        if (allFree && total === 0) paymentMethod = "FREE";
+        if (!paymentMethod) return res.status(400).json({ success: false, message: "Invalid payment method. Use BKASH, NAGAD, ROCKET or COD." });
+        if (paymentMethod === "COD" && !hasPhysical) return res.status(400).json({ success: false, message: "Cash on Delivery is only for Physical books" });
+
+        if (paymentMethod === "COD") {
+            if (!name || !name.trim()) return res.status(400).json({ success: false, message: "Name required for Cash on Delivery" });
+            if (!phone || String(phone).replace(/[^0-9]/g, "").length < 11) return res.status(400).json({ success: false, message: "Valid phone number required for Cash on Delivery" });
+            if (!address) return res.status(400).json({ success: false, message: "Address required for Cash on Delivery" });
+        }
+        if (hasPhysical && !address) return res.status(400).json({ success: false, message: "Address required for printed book" });
+        if (["BKASH", "NAGAD", "ROCKET", "SSLCOMMERZ"].indexOf(paymentMethod) !== -1 && !transactionIdRaw) {
+            return res.status(400).json({ success: false, message: "Transaction ID (TrxID) required for " + paymentMethod });
+        }
+
+        const transactionId = paymentMethod === "COD" ? null : paymentMethod === "FREE" ? null : transactionIdRaw;
+        let studentId = studentIdEarly;
+
+        const initialStatus = paymentMethod === "FREE" ? "PAID" : "PENDING";
+        const dbItems = pricedItems.map((pi) => ({
+            bookId: pi.bookId,
+            type: pi.type,
+            price: pi.price,
+            qty: pi.qty,
+            downloadToken: paymentMethod === "FREE" && pi.type === "PDF" ? crypto.randomUUID() : null,
+            downloadExpiresAt: paymentMethod === "FREE" && pi.type === "PDF" ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : null,
+            downloadLimit: 3,
+            viewToken: pi.type === "PDF" ? crypto.randomUUID() : null,
+        }));
 
         const order = await db.bookOrder.create({
             data: {
                 studentId: studentId,
                 name: name || "Student",
-                phone: phone,
+                phone: phone || null,
                 email: email || null,
                 address: address || null,
                 district: district || null,
                 total: total,
                 paymentMethod: paymentMethod,
                 transactionId: transactionId || null,
-                status: "PENDING",
+                status: initialStatus,
                 items: { create: dbItems },
             },
             include: { items: true },
         });
 
-        for (const pi of pricedItems) {
+        for (let p = 0; p < pricedItems.length; p++) {
+            const pi = pricedItems[p];
             if (pi.type === "PHYSICAL") {
                 await db.book.update({ where: { id: pi.bookId }, data: { stock: { decrement: pi.qty } } });
             }
         }
 
-        return res.status(201).json({ success: true, orderId: order.id, total: total, items: pricedItems });
+        return res.status(201).json({ success: true, orderId: order.id, total: total, items: pricedItems, status: initialStatus });
     } catch (err) {
         console.log("createBookOrder error:", err.message);
         return res.status(400).json({ success: false, message: "Order failed: " + err.message });
@@ -192,38 +248,26 @@ const getMyBookOrders = asyncHandler(async(req, res) => {
         orderBy: { createdAt: "desc" },
         include: { items: { include: { book: true } } },
     });
-    const safe = orders.map((o) => {
-        return {
-            id: o.id,
-            studentId: o.studentId,
-            name: o.name,
-            phone: o.phone,
-            email: o.email,
-            address: o.address,
-            district: o.district,
-            total: o.total,
-            paymentMethod: o.paymentMethod,
-            transactionId: o.transactionId,
-            status: o.status,
-            createdAt: o.createdAt,
-            updatedAt: o.updatedAt,
-            items: o.items.map((it) => {
-                return {
-                    id: it.id,
-                    orderId: it.orderId,
-                    bookId: it.bookId,
-                    type: it.type,
-                    price: it.price,
-                    downloadToken: o.status === "PAID" ? it.downloadToken : null,
-                    downloadExpiresAt: it.downloadExpiresAt,
-                    downloadLimit: it.downloadLimit,
-                    downloadCount: it.downloadCount,
-                    lastDownloadAt: it.lastDownloadAt,
-                    book: it.book,
-                };
-            }),
-        };
-    });
+    const safe = orders.map((o) => ({
+        id: o.id,
+        studentId: o.studentId,
+        name: o.name,
+        phone: o.phone,
+        email: o.email,
+        address: o.address,
+        district: o.district,
+        total: o.total,
+        paymentMethod: o.paymentMethod,
+        transactionId: o.transactionId,
+        status: o.status,
+        createdAt: o.createdAt,
+        updatedAt: o.updatedAt,
+        items: o.items.map((it) => {
+            const bookSystem = it.book && it.book.system ? it.book.system : "";
+            const isFreeBook = bookSystem === "FREE";
+            return { id: it.id, orderId: it.orderId, bookId: it.bookId, type: it.type, price: it.price, qty: it.qty, downloadToken: o.status === "PAID" && isFreeBook ? it.downloadToken : null, viewToken: o.status === "PAID" && it.type === "PDF" ? it.viewToken : null, downloadExpiresAt: it.downloadExpiresAt, downloadLimit: it.downloadLimit, downloadCount: it.downloadCount, lastDownloadAt: it.lastDownloadAt, book: safeBook(it.book, o.status) };
+        }),
+    }));
     res.json({ success: true, orders: safe });
 });
 
@@ -240,20 +284,20 @@ const updateBookOrderStatus = asyncHandler(async(req, res) => {
     const trackingId = req.body.trackingId;
     const courierName = req.body.courierName;
     const orderId = Number(req.params.id);
-    const old = await db.bookOrder.findUnique({
-        where: { id: orderId },
-        include: { items: true },
-    });
+    const old = await db.bookOrder.findUnique({ where: { id: orderId }, include: { items: { include: { book: true } } } });
     if (!old) return res.status(404).json({ success: false, message: "Order not found" });
 
     if (status === "PAID" && old.status !== "PAID") {
-        for (const item of old.items) {
-            if (item.type === "PDF" && !item.downloadToken) {
+        for (let i = 0; i < old.items.length; i++) {
+            const item = old.items[i];
+            if (item.type === "PDF") {
+                const itemBookSystem = item.book && item.book.system ? item.book.system : "";
                 await db.bookOrderItem.update({
                     where: { id: item.id },
                     data: {
-                        downloadToken: crypto.randomUUID(),
-                        downloadExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+                        downloadToken: itemBookSystem === "FREE" ? (item.downloadToken || crypto.randomUUID()) : null,
+                        viewToken: item.viewToken || crypto.randomUUID(),
+                        downloadExpiresAt: itemBookSystem === "FREE" ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : null,
                         downloadCount: 0,
                     },
                 });
@@ -262,12 +306,13 @@ const updateBookOrderStatus = asyncHandler(async(req, res) => {
     }
 
     if (status === "CANCELLED" && old.status !== "CANCELLED") {
-        for (const item of old.items) {
-            if (item.type === "PHYSICAL") {
-                await db.book.update({ where: { id: item.bookId }, data: { stock: { increment: 1 } } });
+        for (let j = 0; j < old.items.length; j++) {
+            const item2 = old.items[j];
+            if (item2.type === "PHYSICAL") {
+                await db.book.update({ where: { id: item2.bookId }, data: { stock: { increment: item2.qty || 1 } } });
             }
-            if (item.type === "PDF") {
-                await db.bookOrderItem.update({ where: { id: item.id }, data: { downloadToken: null } });
+            if (item2.type === "PDF") {
+                await db.bookOrderItem.update({ where: { id: item2.id }, data: { downloadToken: null, viewToken: null } });
             }
         }
     }
@@ -289,29 +334,61 @@ const downloadBookPdf = asyncHandler(async(req, res) => {
         where: { downloadToken: req.params.token },
         include: { order: true, book: true },
     });
-
     if (!item) return res.status(404).json({ success: false, message: "Invalid download link" });
     if (item.type !== "PDF") return res.status(403).json({ success: false, message: "This item is not a PDF" });
-    if (item.order.status !== "PAID") return res.status(403).json({ success: false, message: "Payment not verified yet. Wait for admin approval." });
+    const bookSystemDl = item.book && item.book.system ? item.book.system : "";
+    if (bookSystemDl !== "FREE") return res.status(403).json({ success: false, message: "Paid PDF is View Only, download not allowed" });
+    if (item.order.status !== "PAID") return res.status(403).json({ success: false, message: "Payment not verified yet." });
     if (item.downloadCount >= (item.downloadLimit || 3)) return res.status(403).json({ success: false, message: "Download limit reached (3 times)" });
     if (item.downloadExpiresAt && new Date() > item.downloadExpiresAt) return res.status(403).json({ success: false, message: "Download link expired" });
-    if (!item.book.pdfFileName) return res.status(404).json({ success: false, message: "PDF file not found" });
-
-    const p1 = path.join(__dirname, "..", "..", "private_uploads", "books", item.book.pdfFileName);
-    const p2 = path.join(__dirname, "..", "..", "uploads", "pdfs", item.book.pdfFileName);
-    const p3 = path.join(__dirname, "..", "..", "uploads", item.book.pdfFileName);
-    const filePath = [p1, p2, p3].find((p) => fs.existsSync(p));
+    if (!item.book.pdfFile) return res.status(404).json({ success: false, message: "Use Drive Download button for this free book" });
+    const filePath = findPdfFile(item.book.pdfFile);
     if (!filePath) return res.status(404).json({ success: false, message: "PDF file not found on server" });
-
-    await db.bookOrderItem.update({
-        where: { id: item.id },
-        data: { downloadCount: { increment: 1 }, lastDownloadAt: new Date() },
-    });
-
+    await db.bookOrderItem.update({ where: { id: item.id }, data: { downloadCount: { increment: 1 }, lastDownloadAt: new Date() } });
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", 'inline; filename="' + item.book.slug + '.pdf"');
+    res.setHeader("Content-Disposition", 'attachment; filename="' + item.book.slug + '.pdf"');
     res.setHeader("Cache-Control", "no-store");
     fs.createReadStream(filePath).pipe(res);
 });
 
-module.exports = { createBookOrder: createBookOrder, getMyBookOrders: getMyBookOrders, getAllBookOrders: getAllBookOrders, updateBookOrderStatus: updateBookOrderStatus, downloadBookPdf: downloadBookPdf };
+// âœ… NEW - Frontend first calls this, gets JSON, NOT PDF stream
+const getViewInfo = asyncHandler(async(req, res) => {
+            const item = await findViewItem(req.params.token);
+            if (!item) return res.status(404).json({ success: false, message: "Link expired" });
+            if (req.user && Number(item.order.studentId) !== Number(req.user.id)) return res.status(403).json({ success: false, message: "Not your book" });
+                if (item.type !== "PDF") return res.status(403).json({ success: false, message: "This item is not a PDF" });
+                if (item.order.status !== "PAID") return res.status(403).json({ success: false, status: item.order.status, message: "Payment not verified yet." });
+                const bookSystemView = item.book && item.book.system ? item.book.system : "";
+                if (bookSystemView === "FREE") {
+                    return res.json({ success: true, title: item.book.title, pdfUrl: item.book.driveLink || "", isDrive: true });
+                }
+                if (!item.book.pdfFile) return res.status(404).json({ success: false, message: "PDF file not found" });
+                const filePath = findPdfFile(item.book.pdfFile);
+                if (!filePath) return res.status(404).json({ success: false, message: "PDF file not found on server" });
+                // âœ… pdfUrl points to stream route, with same token
+                return res.json({
+                    success: true,
+                    title: item.book.title,
+                    pdfUrl: `/api/book-orders/${item.viewToken || item.orderId}/view`,
+                    viewToken: item.viewToken,
+                    orderId: item.orderId,
+                });
+            });
+
+        const viewBookPdf = asyncHandler(async(req, res) => {
+                    const item = await findViewItem(req.params.token);
+                    if (!item) return res.status(404).json({ success: false, message: "Invalid view link" });
+                    if (item.type !== "PDF") return res.status(403).json({ success: false, message: "This item is not a PDF" });
+                    // âœ… If auth middleware sets req.user, check owner. If no req.user (iframe), still check via token - token itself is secret
+                    if (req.user && Number(item.order.studentId) !== Number(req.user.id)) return res.status(403).json({ success: false, message: "Not your book" });
+                        if (item.order.status !== "PAID") return res.status(403).json({ success: false, status: item.order.status, message: "Payment not verified yet." });
+                        const bookSystemView = item.book && item.book.system ? item.book.system : "";
+                        if (bookSystemView === "FREE") {
+                            return res.redirect(item.book.driveLink || "/");
+                        }
+                        if (!item.book.pdfFile) return res.status(404).json({ success: false, message: "PDF file not found" });
+                        const filePath = findPdfFile(item.book.pdfFile);
+                        if (!filePath) return res.status(404).json({ success: false, message: "PDF file not found on server" }); res.setHeader("Content-Type", "application/pdf"); res.setHeader("Content-Disposition", 'inline; filename="view-only.pdf"'); res.setHeader("Cache-Control", "no-store"); res.setHeader("X-Content-Type-Options", "nosniff"); fs.createReadStream(filePath).pipe(res);
+                    });
+
+                module.exports = { createBookOrder: createBookOrder, getMyBookOrders: getMyBookOrders, getAllBookOrders: getAllBookOrders, updateBookOrderStatus: updateBookOrderStatus, downloadBookPdf: downloadBookPdf, viewBookPdf: viewBookPdf, getViewInfo: getViewInfo };

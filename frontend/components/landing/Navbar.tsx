@@ -52,8 +52,6 @@ export default function Navbar() {
         const raw = localStorage.getItem("book-cart");
         const items = raw ? JSON.parse(raw) : [];
         if (!Array.isArray(items)) { setCartCount(0); return; }
-        // FIX: sum qty, not items.length
-        // Supports: qty / quantity / count / 1
         const total = items.reduce((sum: number, it: any) => {
           const q = Number(it?.qty ?? it?.quantity ?? it?.count ?? 1);
           return sum + (isNaN(q) ? 1 : q);
@@ -75,7 +73,19 @@ export default function Navbar() {
   const renamedLinks = navLinks.map((l) =>
     l.label === "Tutorials" ? { ...l, label: "Courses" } : l
   );
-  const allLinks = renamedLinks.some((l) => l.label === "Books") ? renamedLinks : [...renamedLinks, { label: "Books", href: "/books" }];
+
+  // FIX: Add Our Students + Books if missing from siteConfig
+  let allLinks = [...renamedLinks];
+  if (!allLinks.some((l) => l.label === "Our Students")) {
+    // Insert Our Students after Pricing, before FAQ if FAQ exists
+    const faqIdx = allLinks.findIndex((l) => l.label === "FAQ");
+    const newLink = { label: "Our Students", href: "/our-students" };
+    if (faqIdx !== -1) allLinks.splice(faqIdx, 0, newLink);
+    else allLinks.push(newLink);
+  }
+  if (!allLinks.some((l) => l.label === "Books")) {
+    allLinks = [...allLinks, { label: "Books", href: "/books" }];
+  }
 
   return (
     <header className="tn-nav" style={{ background: scrolled ? "rgba(11,18,32,0.97)" : "#0B1220", boxShadow: scrolled ? "0 2px 20px rgba(0,0,0,0.4)" : "none" }}>

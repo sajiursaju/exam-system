@@ -1,5 +1,4 @@
-﻿// backend/src/controllers/exams.controller.js
-const { z } = require("zod");
+﻿const { z } = require("zod");
 const prisma = require("../lib/prisma");
 const asyncHandler = require("../lib/asyncHandler");
 const { getOwnedExam, httpError } = require("../lib/exam-access");
@@ -7,8 +6,6 @@ const { getOwnedExam, httpError } = require("../lib/exam-access");
 const examSchema = z
     .object({
         title: z.string().min(3).max(200),
-        // Which exam this is for, for example "Primary Teacher". Students only see exams
-        // whose targetExam matches their own. Empty text is stored as null.
         targetExam: z
             .string()
             .trim()
@@ -47,33 +44,23 @@ function creatorField(user) {
     return {};
 }
 
-// Who can see which exams:
-//   TEACHER: only the exams they created
-//   STUDENT: only exams whose targetExam matches the student's targetExam
-//   ADMIN:   every exam
 async function creatorWhere(user) {
     if (user.role === "TEACHER") {
         return { createdByTeacherId: user.id };
     }
-
     if (user.role === "STUDENT") {
         const student = await prisma.student.findUnique({
             where: { id: user.id },
             select: { targetExam: true },
         });
-
-        // The student has not chosen an exam type yet: show nothing.
         if (!student || !student.targetExam) {
             return { id: -1 };
         }
-
         return { targetExam: student.targetExam };
     }
-
     return {};
 }
 
-// POST /api/exams
 exports.create = asyncHandler(async(req, res) => {
     const data = examSchema.parse(req.body);
     const exam = await prisma.exam.create({
@@ -85,29 +72,23 @@ exports.create = asyncHandler(async(req, res) => {
     res.status(201).json({ exam });
 });
 
-// GET /api/exams
 exports.list = asyncHandler(async(req, res) => {
     const isStudent = req.user.role === "STUDENT";
     const where = await creatorWhere(req.user);
-
     const exams = await prisma.exam.findMany({
         where,
         orderBy: { startTime: "desc" },
-        include: isStudent ?
-            {
-                _count: { select: { questions: true } },
-                attempts: {
-                    where: { studentId: req.user.id },
-                    select: { id: true, status: true, totalScore: true },
-                },
-            } :
-            { _count: { select: { questions: true, attempts: true } } },
+        include: isStudent ? {
+            _count: { select: { questions: true } },
+            attempts: {
+                where: { studentId: req.user.id },
+                select: { id: true, status: true, totalScore: true },
+            },
+        } : { _count: { select: { questions: true, attempts: true } } },
     });
-
     res.json({ exams: exams.map(withState) });
 });
 
-// GET /api/exams/:id
 exports.getOne = asyncHandler(async(req, res) => {
     const exam = await prisma.exam.findUnique({
         where: { id: Number(req.params.id) },
@@ -117,7 +98,6 @@ exports.getOne = asyncHandler(async(req, res) => {
     res.json({ exam: withState(exam) });
 });
 
-// PUT /api/exams/:id
 exports.update = asyncHandler(async(req, res) => {
     const id = Number(req.params.id);
     await getOwnedExam(req.user, id);
@@ -126,10 +106,69 @@ exports.update = asyncHandler(async(req, res) => {
     res.json({ exam });
 });
 
-// DELETE /api/exams/:id
 exports.remove = asyncHandler(async(req, res) => {
     const id = Number(req.params.id);
     await getOwnedExam(req.user, id);
     await prisma.exam.delete({ where: { id } });
     res.json({ message: "Exam deleted" });
+});
+
+exports.resultsByCategory = asyncHandler(async(req, res) => {
+    const targetExam = req.query.targetExam || "";
+    const baseWhere = await creatorWhere(req.user);
+    const where = {};
+    const baseKeys = Object.keys(baseWhere);
+    for (let k = 0; k < baseKeys.length; k++) {
+        const key = baseKeys[k];
+        where[key] = baseWhere[key];
+    }
+    if (targetExam && targetExam !== "All") {
+        where.targetExam = targetExam;
+    }
+    const examsList = await prisma.exam.findMany({
+        where: where,
+        orderBy: { startTime: "desc" },
+        include: {
+            attempts: {
+                where: req.user.role === "STUDENT" ? { studentId: req.user.id } : {},
+                orderBy: { startTime: "desc" },
+                take: 100,
+                include: { student: true }
+            }
+        }
+    });
+    const results = [];
+    for (let i = 0; i < examsList.length; i++) {
+        const exam = examsList[i];
+        const attempts = exam.attempts || [];
+        for (let j = 0; j < attempts.length; j++) {
+            const a = attempts[j];
+            let studentName = "Student";
+            let studentPhone = "";
+            if (a.student) {
+                if (a.student.name) {
+                    studentName = a.student.name;
+                }
+                if (a.student.phone) {
+                    studentPhone = a.student.phone;
+                }
+            }
+            let score = 0;
+            if (a.totalScore) {
+                score = a.totalScore;
+            }
+            results.push({
+                id: a.id,
+                examTitle: exam.title,
+                targetExam: exam.targetExam,
+                studentName: studentName,
+                phone: studentPhone,
+                score: score,
+                total: exam.totalMarks,
+                status: a.status,
+                createdAt: a.createdAt
+            });
+        }
+    }
+    res.json({ success: true, results: results });
 });

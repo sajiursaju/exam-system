@@ -1,4 +1,4 @@
-// frontend/app/dashboard/live-class/page.tsx
+// frontend/app/dashboard/live-class/page.tsxmy results
 "use client";
 
 import { useEffect, useState } from "react";

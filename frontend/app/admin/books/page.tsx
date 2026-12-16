@@ -17,6 +17,7 @@ type Book = {
   system?: string;
   driveLink?: string;
   driveFileId?: string;
+  pdfFile?: string;
   pdfFileName?: string;
   createdAt?: string;
 };
@@ -48,6 +49,7 @@ const emptyForm: any = {
   system: "PAID",
   driveLink: "",
   pdfFile: null,
+  existingPdfFile: "",
 };
 
 function getDriveId(link: string) {
@@ -73,11 +75,6 @@ function getDriveThumb(link: string) {
   const id = getDriveId(link);
   if (link.includes("drive.google.com") && id) return "https://drive.google.com/thumbnail?id=" + id + "&sz=w1000";
   return link;
-}
-
-function safeStr(v: any): string {
-  if (v === null || v === undefined) return "";
-  return String(v);
 }
 
 export default function AdminBooksPage() {
@@ -132,6 +129,7 @@ export default function AdminBooksPage() {
     if (b.system === "FREE") hasPdf = true;
     else if (b.pdfPrice !== null && b.pdfPrice !== undefined && String(b.pdfPrice) !== "") hasPdf = true;
     else if (b.driveLink) hasPdf = true;
+    else if ((b as any).pdfFile) hasPdf = true;
     setPdfOn(hasPdf);
     setPhysicalOn(hasPhysical);
     setForm({
@@ -147,6 +145,7 @@ export default function AdminBooksPage() {
       system: b.system || "PAID",
       driveLink: b.driveLink || "",
       pdfFile: null,
+      existingPdfFile: (b as any).pdfFile || (b as any).pdfFileName || "",
     });
     setShowForm(true);
   }
@@ -177,6 +176,7 @@ export default function AdminBooksPage() {
 
   async function saveBook(e: React.FormEvent) {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     setError("");
     setMessage("");
@@ -184,6 +184,17 @@ export default function AdminBooksPage() {
       const isFree = form.system === "FREE";
       const finalPdfOn = pdfOn || !physicalOn;
       const finalPhysicalOn = physicalOn;
+
+      if (!String(form.title).trim()) throw new Error("Title lagbe");
+      if (isFree && finalPdfOn && !String(form.driveLink).trim()) {
+        throw new Error("FREE book er jonno Google Drive link lagbe");
+      }
+      if (!isFree && finalPdfOn && !editing && !form.pdfFile) {
+        throw new Error("PAID PDF er jonno PDF file upload koro - Server e jabe");
+      }
+      if (finalPhysicalOn && (!form.physicalPrice || Number(form.physicalPrice) <= 0)) {
+        throw new Error("Physical ON thakle Physical Price > 0 dite hobe");
+      }
 
       if (isFree) {
         const body: any = {
@@ -198,7 +209,8 @@ export default function AdminBooksPage() {
           driveLink: String(form.driveLink).trim(),
           driveFileId: getDriveId(String(form.driveLink).trim()),
           pdfPrice: finalPdfOn ? 0 : null,
-          physicalPrice: finalPhysicalOn ? 0 : null,
+          physicalPrice: finalPhysicalOn ? Number(form.physicalPrice) || 0 : null,
+          pdfFile: null,
         };
         if (editing) await api("/admin/books/" + editing.id, { method: "PUT", body: body });
         else await api("/admin/books", { method: "POST", body: body });
@@ -214,11 +226,13 @@ export default function AdminBooksPage() {
         fd.append("system", "PAID");
         fd.append("pdfPrice", finalPdfOn && form.pdfPrice !== "" ? String(form.pdfPrice) : "");
         fd.append("physicalPrice", finalPhysicalOn && form.physicalPrice !== "" ? String(form.physicalPrice) : "");
-        if (form.pdfFile) fd.append("pdf", form.pdfFile);
-        const url = editing ? "/admin/books/" + editing.id : "/admin/books";
-        const method = editing ? "PUT" : "POST";
-        const res = await fetch("/api" + url, { method: method, credentials: "same-origin", body: fd });
-        if (!res.ok) throw new Error("Upload failed");
+        fd.append("driveLink", "");
+        if (form.pdfFile) {
+          fd.append("pdfFile", form.pdfFile);
+        }
+
+        if (editing) await api("/admin/books/" + editing.id, { method: "PUT", body: fd });
+        else await api("/admin/books", { method: "POST", body: fd });
       }
 
       setMessage(isFree ? "FREE Book saved - Drive link." : "PAID Book saved - Server Upload.");
@@ -259,9 +273,20 @@ export default function AdminBooksPage() {
 
   const input: React.CSSProperties = { width: "100%", padding: "10px 12px", fontSize: 14, border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8, background: "#0B1220", color: "#fff", outline: "none", boxSizing: "border-box" };
   const label: React.CSSProperties = { display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6, color: "#e2e8f0" };
+  const navLink: React.CSSProperties = { color: "#e2e8f0", textDecoration: "none", padding: "6px 12px", borderRadius: 8, fontSize: 13, fontWeight: 600 };
 
   return (
     <div className="min-h-screen bg-[#0B1220] text-white">
+      {/* NAVIGATION - ADDED */}
+      <div style={{ background: "#0B1220", borderBottom: "1px solid rgba(255,255,255,0.1)", padding: "12px 16px", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", position: "sticky", top: 0, zIndex: 50 }}>
+        <a href="/admin/dashboard" style={{ ...navLink, color: "#2dd4bf", fontWeight: 800 }}>← Dashboard</a>
+        <a href="/admin/books" style={{ ...navLink, background: "#2dd4bf", color: "#0B1220", fontWeight: 800 }}>Books</a>
+        <a href="/admin/book-orders" style={navLink}>Orders</a>
+        <a href="/admin/payments" style={navLink}>Payments</a>
+        <a href="/admin/settings" style={navLink}>Settings</a>
+        <a href="/books" style={{ ...navLink, marginLeft: "auto", border: "1px solid rgba(255,255,255,0.15)" }}>View Shop →</a>
+      </div>
+
       <div className="mx-auto max-w-6xl px-4 py-6">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 20 }}>
           <div>
@@ -316,6 +341,12 @@ export default function AdminBooksPage() {
                     <span>Physical: {isPhysicalCard ? "Tk " + b.physicalPrice : "-"}</span>
                     <span>Stock: {isPhysicalCard ? (b.stock !== null && b.stock !== undefined ? b.stock : "-") : "-"}</span>
                   </div>
+                  {b.system === "PAID" && (b as any).pdfFile && (
+                    <div style={{ fontSize: 11, color: "#94a3b8", wordBreak: "break-all" }}>Server PDF: {String((b as any).pdfFile).split("/").pop()}</div>
+                  )}
+                  {b.system === "FREE" && b.driveLink && (
+                    <div style={{ fontSize: 11, color: "#94a3b8", wordBreak: "break-all" }}>Drive: {getDriveId(b.driveLink)}</div>
+                  )}
                   <div style={{ display: "flex", gap: 8, marginTop: "auto" }}>
                     <button onClick={() => openEdit(b)} style={{ flex: 1, padding: "8px", border: "1px solid #2dd4bf", borderRadius: 8, background: "#0B1220", color: "#2dd4bf", fontWeight: 700, cursor: "pointer" }}>Edit</button>
                     <button onClick={() => deleteBook(b.id)} disabled={deletingId === b.id} style={{ flex: 1, padding: "8px", border: "1px solid #fca5a5", borderRadius: 8, background: "#7f1d1d", color: "#fecaca", fontWeight: 700, cursor: "pointer" }}>{deletingId === b.id ? "Deleting..." : "Delete"}</button>
@@ -365,7 +396,7 @@ export default function AdminBooksPage() {
                     <label style={label}>PAID PDF Upload - Server e jabe, Drive e NA</label>
                     <input type="file" accept=".pdf" onChange={onFileChange} style={input} />
                     <p style={{ fontSize: 12, color: "#94a3b8", margin: "6px 0 0" }}>
-                      {form.pdfFile ? "Selected: " + form.pdfFile.name : "PDF select koro. Only after PAID, only in My Library."}
+                      {form.pdfFile ? "Selected: " + form.pdfFile.name : form.existingPdfFile ? "Already uploaded: " + String(form.existingPdfFile).split("/").pop() + " - new file na dile ager ta thakbe" : "PDF select koro. Only after PAID, only in My Library."}
                     </p>
                     <p style={{ fontSize: 12, color: "#fdba74", margin: "4px 0 0" }}>PAID boi kokhono Drive e diba na - link leak hoye jabe.</p>
                   </div>
@@ -389,7 +420,7 @@ export default function AdminBooksPage() {
                   {physicalOn && (
                     <div><label style={label}>Physical Price (Tk)</label><input type="number" min="0" value={form.physicalPrice} onChange={(e) => setField("physicalPrice", e.target.value)} style={input} placeholder="e.g. 399" /></div>
                   )}
-                  {form.system === "FREE" && (<div><label style={label}>Price</label><input value="FREE - 0 Tk" disabled style={{ ...input, background: "#0B1220", color: "#94a3b8" }} /></div>)}
+                  {form.system === "FREE" && (<div><label style={label}>PDF Price</label><input value="FREE - 0 Tk" disabled style={{ ...input, background: "#0B1220", color: "#94a3b8" }} /></div>)}
                   {physicalOn && (<div><label style={label}>Stock</label><input type="number" min="0" value={form.stock} onChange={(e) => setField("stock", e.target.value)} style={input} /></div>)}
                   <div><label style={label}>Status</label><select value={form.isPublished ? "published" : "draft"} onChange={(e) => setField("isPublished", e.target.value === "published")} style={input}><option value="published">Published</option><option value="draft">Draft</option></select></div>
                   <div style={{ gridColumn: "1 / -1" }}><label style={label}>Description</label><textarea rows={3} value={form.description} onChange={(e) => setField("description", e.target.value)} style={{ ...input, resize: "vertical" }} placeholder="Short description" /></div>

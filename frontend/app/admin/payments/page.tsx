@@ -46,6 +46,19 @@ const initialStats: PaymentStats = {
   total: 0, pending: 0, approved: 0, rejected: 0, totalEarned: 0,
 };
 
+// <-- ADDED: Rocket + all methods in one place
+const methodLabel = (method: string) => {
+  const m = String(method || "").toLowerCase();
+  if (m === "bkash") return "🟣 bKash";
+  if (m === "nagad") return "🟠 Nagad";
+  if (m === "rocket") return "🟣 Rocket";
+  if (m === "sslcommerz") return "💳 SSLCommerz";
+  if (m === "cod") return "💵 Cash on Delivery";
+  if (m === "free") return "🎁 FREE";
+  if (m === "cash") return "💵 Cash";
+  return `💳 ${method}`;
+};
+
 export default function AdminPaymentsPage() {
   const [payments, setPayments] = useState<PaymentRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -201,7 +214,7 @@ export default function AdminPaymentsPage() {
       {/* MANUAL FREE GRANT */}
       <div className="mt-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5">
         <h2 className="font-bold text-white">🎁 Manual Free Access - Poor / Problem Student</h2>
-        <p className="mt-1 text-xs text-slate-400">Admin can permit FREE for any payment category - no bKash / Nagad / TrxID needed. For poor student or any problem.</p>
+        <p className="mt-1 text-xs text-slate-400">Admin can permit FREE for any payment category - no bKash / Nagad / Rocket / TrxID needed. For poor student or any problem.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <input value={freeEmail} onChange={(e) => setFreeEmail(e.target.value)} placeholder="Student Email or Phone" className="rounded-xl border border-teal-400/20 bg-[#0B1220] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500" />
           <select value={freeGrantCategory} onChange={(e) => setFreeGrantCategory(e.target.value)} className="rounded-xl border border-teal-400/20 bg-[#0B1220] px-4 py-3 text-sm text-white">
@@ -257,7 +270,7 @@ export default function AdminPaymentsPage() {
                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-400">
                       <span>📱 {payment.student?.phone || "No phone"}</span>
                       <span>🎯 {payment.student?.targetExam || "No target"}</span>
-                      <span>{payment.method.toLowerCase() === "bkash" ? "🟣 bKash" : payment.method.toLowerCase() === "free" ? "🎁 FREE" : "🟠 Nagad"} — <strong className="text-slate-200">{payment.transactionId}</strong> <button onClick={() => copyTrx(payment.transactionId)} className="ml-1 rounded bg-white/10 px-1.5 py-0.5 text- text-teal-300">Copy</button></span>
+                      <span>{methodLabel(payment.method)} — <strong className="text-slate-200">{payment.transactionId}</strong> <button onClick={() => copyTrx(payment.transactionId)} className="ml-1 rounded bg-white/10 px-1.5 py-0.5 text- text-teal-300">Copy</button></span>
                       <span>📅 {new Date(payment.createdAt).toLocaleString("en-BD", { dateStyle: "medium", timeStyle: "short" })}</span>
                     </div>
                     {payment.examAccesses?.length > 0 && (

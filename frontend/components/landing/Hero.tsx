@@ -63,7 +63,7 @@ export default function Hero() {
     if (!selectedCat) return;
     setShowFreeExam(false);
     const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-    if (!token) router.push(`/signup?next=/free-exam/${selectedCat}`);
+    if (!token) router.push(`/register?role=student&next=/free-exam/${selectedCat}`);
     else router.push(`/free-exam/${selectedCat}`);
   }
   return (
@@ -74,17 +74,17 @@ export default function Hero() {
           <h1 className="hero-title">{slide.title}<br /><span className="hero-title-shine">{slide.highlight}</span></h1>
           <p className="hero-desc">{slide.desc}</p>
           <div className="hero-info">
-            <div className="hero-info-title">{t.heroCardTitle}</div>
-            <div className="hero-info-text">{t.heroCardDesc}</div>
+            <div className="hero-info-title">{t("heroCardTitle")}</div>
+            <div className="hero-info-text">{t("heroCardDesc")}</div>
           </div>
-          <div className="hero-trusted">{t.trusted}</div>
+          <div className="hero-trusted">{t("trusted")}</div>
           <div className="hero-buttons">
             <button type="button" onClick={() => setShowFreeExam(true)} className="hero-btn hero-btn-blink">
               {lang === "bn" ? "🎯 তোমার বেস যাচাই করো - ফ্রি পরীক্ষা" : "🎯 Test Your Base - FREE Exam"}
             </button>
-            <Link href="/courses" className="hero-btn hero-btn-primary">{t.exploreCourses}</Link>
-            <Link href="/books" className="hero-btn hero-btn-white">{t.browseBooks}</Link>
-            <Link href="/demo-exam" className="hero-btn hero-btn-glass">{t.demoExam}</Link>
+            <Link href="/courses" className="hero-btn hero-btn-primary">{t("exploreCourses")}</Link>
+            <Link href="/books" className="hero-btn hero-btn-white">{t("browseBooks")}</Link>
+            <Link href="/demo-exam" className="hero-btn hero-btn-glass">{t("demoExam")}</Link>
           </div>
           <div className="hero-bottom">
             <div className="hero-dots">
@@ -99,7 +99,7 @@ export default function Hero() {
             </div>
           </div>
           <div className="hero-caption">Learn. Practice. Succeed.</div>
-          <div className="hero-caption2">{t.caption}</div>
+          <div className="hero-caption2">{t("caption")}</div>
         </div>
         <div className="hero-visual">
           <div className="hero-3d-wrap">
@@ -108,7 +108,7 @@ export default function Hero() {
             {FLOAT_CHIPS.map((c) => (
               <span key={c.label} className={`hero-chip ${c.cls}`}>{c.emoji} {c.label}</span>
             ))}
-            <div className="hero-badge-3d"><div className="hero-badge-3d">All in One Place</div></div>
+            <div className="hero-badge-3d">All in One Place</div>
           </div>
         </div>
       </div>
@@ -150,7 +150,7 @@ export default function Hero() {
         .hero-info-title{font-weight:700;font-size:14px}.hero-info-text{font-size:13px;color:rgba(255,255,255,.75);margin-top:3px}
         .hero-trusted{font-size:13px;color:rgba(255,255,255,.8);margin:10px 0 16px}
         .hero-buttons{display:flex;gap:10px;flex-wrap:wrap}
-        .hero-btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border-radius:999px;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;border:0;cursor:pointer}
+        .hero-btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border-radius:999px;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;border:0;cursor:pointer;min-width:140px}
         .hero-btn-primary{background:#2dd4bf;color:#0B1220}
         .hero-btn-white{background:#fff;color:#0B1220}
         .hero-btn-glass{background:rgba(255,255,255,.12);border:1px solid rgba(45,212,191,.45);color:#fff}
