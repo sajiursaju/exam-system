@@ -3,13 +3,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation"; // Added this
+import { usePathname } from "next/navigation";
 import { api } from "@/lib/api";
 import { errMsg, fmtDateTime } from "@/lib/format";
 import type { Exam } from "@/lib/types";
-import { Badge, Loading, Notice, STATE_LABEL, stateTone } from "@/components/ui";
+import { Badge, Loading, Notice, stateTone } from "@/components/ui";
 import { useUser } from "@/components/Shell";
 import UsersPanel from "@/components/UsersPanel";
+import { useLang } from "@/lib/language-context";
 
 type Counts = { students: number; teachers: number; pending: number };
 
@@ -48,7 +49,9 @@ function StatCard({ label, value, icon, href }: { label: string; value: number |
 
 export default function AdminDashboard() {
   const me = useUser();
-  const pathname = usePathname(); // Get the current pathname
+  const pathname = usePathname();
+  const { lang } = useLang();
+  const L = (b: string, e: string) => (lang === "bn" ? b : e);
   const [exams, setExams] = useState<Exam[] | null>(null);
   const [counts, setCounts] = useState<Counts | null>(null);
   const [error, setError] = useState("");
@@ -65,10 +68,8 @@ export default function AdminDashboard() {
     }
   }, [me.role]);
 
-  // SCROLL LOGIC: Automatically scroll to #users if it's in the URL
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.hash === "#users") {
-      // Small timeout to ensure the UsersPanel table has time to render
       const timer = setTimeout(() => {
         const element = document.getElementById("users");
         if (element) {
@@ -82,17 +83,22 @@ export default function AdminDashboard() {
   const open = exams?.filter((e) => e.state === "ONGOING").length ?? 0;
   const submissions = exams?.reduce((n, e) => n + (e._count?.attempts ?? 0), 0) ?? 0;
 
+  const stateLabel = (state: string) =>
+    state === "ONGOING" ? L("এখন খোলা", "Open Now") :
+    state === "UPCOMING" ? L("আসন্ন", "Upcoming") :
+    state === "COMPLETED" ? L("সম্পন্ন", "Completed") : state;
+
   return (
     <div>
       {/* Page header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "24px" }}>
         <div>
-          <h1 style={{ fontSize: "22px", fontWeight: 700, margin: 0 }}>Dashboard</h1>
+          <h1 style={{ fontSize: "22px", fontWeight: 700, margin: 0 }}>{L("ড্যাশবোর্ড", "Dashboard")}</h1>
           <p style={{ fontSize: "13px", color: "var(--muted)", marginTop: "4px" }}>
-            {me.role === "TEACHER" ? "You see only your exams." : "Overview of all activity."}
+            {me.role === "TEACHER" ? L("আপনি শুধু আপনার পরীক্ষা দেখতে পাবেন।", "You see only your exams.") : L("সব কার্যক্রমের সারসংক্ষেপ।", "Overview of all activity.")}
           </p>
         </div>
-        <Link href="/admin/exams/new" className="btn btn-primary">+ New Exam</Link>
+        <Link href="/admin/exams/new" className="btn btn-primary">+ {L("নতুন পরীক্ষা", "New Exam")}</Link>
       </div>
 
       {/* Stat cards */}
@@ -103,17 +109,17 @@ export default function AdminDashboard() {
         marginBottom: "32px",
       }}>
         {me.role === "ADMIN" && (
-          <StatCard label="Total Students" value={counts?.students ?? "—"} icon="🎓" href="/admin/dashboard#users" />
+          <StatCard label={L("মোট শিক্ষার্থী", "Total Students")} value={counts?.students ?? "—"} icon="🎓" href="/admin/dashboard#users" />
         )}
         {me.role === "ADMIN" && (
-          <StatCard label="Teachers" value={counts?.teachers ?? "—"} icon="👨‍🏫" href="/admin/dashboard#users" />
+          <StatCard label={L("শিক্ষক", "Teachers")} value={counts?.teachers ?? "—"} icon="👨🏫" href="/admin/dashboard#users" />
         )}
         {me.role === "ADMIN" && counts?.pending ? (
-          <StatCard label="Pending Approval" value={counts.pending} icon="⏳" href="/admin/dashboard#users" />
+          <StatCard label={L("অনুমোদনের অপেক্ষায়", "Pending Approval")} value={counts.pending} icon="⏳" href="/admin/dashboard#users" />
         ) : null}
-        <StatCard label="Total Exams" value={exams?.length ?? "—"} icon="📝" />
-        <StatCard label="Live Now" value={open} icon="🟢" />
-        <StatCard label="Submissions" value={submissions} icon="📋" />
+        <StatCard label={L("মোট পরীক্ষা", "Total Exams")} value={exams?.length ?? "—"} icon="📝" />
+        <StatCard label={L("এখন লাইভ", "Live Now")} value={open} icon="🟢" />
+        <StatCard label={L("জমা", "Submissions")} value={submissions} icon="📋" />
       </div>
 
       {error && <Notice tone="bad">{error}</Notice>}
@@ -123,25 +129,25 @@ export default function AdminDashboard() {
       {exams && (
         <div>
           <h2 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "12px" }}>
-            All Exams
+            {L("সব পরীক্ষা", "All Exams")}
           </h2>
 
           {exams.length === 0 ? (
             <div className="panel p-6 text-sm">
-              <p className="mb-3">No exams yet.</p>
-              <Link href="/admin/exams/new" className="btn btn-primary">Create your first exam</Link>
+              <p className="mb-3">{L("এখনো কোনো পরীক্ষা নেই।", "No exams yet.")}</p>
+              <Link href="/admin/exams/new" className="btn btn-primary">{L("আপনার প্রথম পরীক্ষা তৈরি করুন", "Create your first exam")}</Link>
             </div>
           ) : (
             <div className="panel overflow-x-auto">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Title</th>
-                    <th>Status</th>
-                    <th>Opens</th>
-                    <th>Closes</th>
-                    <th>Questions</th>
-                    <th>Submissions</th>
+                    <th>{L("শিরোনাম", "Title")}</th>
+                    <th>{L("স্ট্যাটাস", "Status")}</th>
+                    <th>{L("শুরু", "Opens")}</th>
+                    <th>{L("শেষ", "Closes")}</th>
+                    <th>{L("প্রশ্ন", "Questions")}</th>
+                    <th>{L("জমা", "Submissions")}</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -149,13 +155,13 @@ export default function AdminDashboard() {
                   {exams.map((e) => (
                     <tr key={e.id}>
                       <td className="font-medium">{e.title}</td>
-                      <td><Badge tone={stateTone(e.state)}>{STATE_LABEL[e.state]}</Badge></td>
+                      <td><Badge tone={stateTone(e.state)}>{stateLabel(e.state)}</Badge></td>
                       <td>{fmtDateTime(e.startTime)}</td>
                       <td>{fmtDateTime(e.endTime)}</td>
                       <td>{e._count?.questions ?? 0}</td>
                       <td>{e._count?.attempts ?? 0}</td>
                       <td className="text-right">
-                        <Link href={`/admin/exams/${e.id}`} className="btn btn-sm">Manage</Link>
+                        <Link href={`/admin/exams/${e.id}`} className="btn btn-sm">{L("পরিচালনা", "Manage")}</Link>
                       </td>
                     </tr>
                   ))}
@@ -168,7 +174,7 @@ export default function AdminDashboard() {
 
       {/* Users panel (admin only) */}
       {me.role === "ADMIN" && (
-        <div id="users" style={{ marginTop: "40px" }}> {/* <-- ADDED id="users" HERE */}
+        <div id="users" style={{ marginTop: "40px" }}>
           <UsersPanel />
         </div>
       )}

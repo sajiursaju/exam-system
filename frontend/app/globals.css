@@ -860,3 +860,106 @@ h3 {
     border: 1px solid rgba(45, 212, 191, .45)!important;
     color: #fff!important
 }
+
+
+/* ---------- Mobile navbar fix ---------- */
+
+@media (max-width: 1100px) {
+    .tn-nav-inner {
+        padding: 0 16px;
+        gap: 12px;
+    }
+    .tn-logo {
+        margin-right: 0;
+        padding-right: 0;
+        border-right: none;
+        gap: 8px;
+        min-width: 0;
+    }
+    .tn-logo-mark {
+        width: 34px;
+        height: 34px;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+    .tn-logo-text span {
+        font-size: 15px;
+    }
+    .tn-logo-text small {
+        font-size: 9px;
+    }
+    .tn-nav-actions {
+        margin-left: auto;
+        gap: 8px;
+    }
+    .tn-hamburger {
+        flex-shrink: 0;
+        padding: 8px 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .tn-nav-inner {
+        padding: 0 12px;
+        height: 64px;
+    }
+    .tn-logo-text span {
+        font-size: 14px;
+    }
+    .tn-logo-text small {
+        display: none;
+    }
+}
+
+
+/* ---------- Mobile overflow fix ---------- */
+
+html,
+body {
+    overflow-x: clip;
+    max-width: 100%;
+}
+
+.tn-nav-inner {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+    .tn-nav-inner {
+        padding: 0 12px;
+        gap: 8px;
+        height: 64px;
+    }
+    .tn-logo {
+        margin-right: 0;
+        padding-right: 0;
+        border-right: none;
+        gap: 8px;
+        min-width: 0;
+    }
+    .tn-logo-mark {
+        width: 32px;
+        height: 32px;
+        font-size: 17px;
+        flex-shrink: 0;
+    }
+    .tn-logo-text span {
+        font-size: 14px;
+    }
+    .tn-logo-text small {
+        display: none;
+    }
+    .tn-nav-actions {
+        margin-left: auto;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+    .tn-nav-actions .tn-btn,
+    .tn-nav-actions button,
+    .tn-nav-actions a {
+        padding: 7px 10px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+}

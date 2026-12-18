@@ -8,22 +8,19 @@ import { api } from "@/lib/api";
 import { errMsg, fmtDateTime } from "@/lib/format";
 import type { AttemptRow, Exam, Question } from "@/lib/types";
 import {
-  ATTEMPT_LABEL, Badge, Loading, Notice, PageTitle,
-  STATE_LABEL, attemptTone, stateTone,
+  Badge, Loading, Notice, PageTitle,
+  attemptTone, stateTone,
 } from "@/components/ui";
 import QuestionForm from "@/components/QuestionForm";
-import PdfImporter from "@/components/PdfImporter"; // <-- IMPORTED PDF IMPORTER
-
-const TYPE_LABEL = {
-  MCQ: "Multiple choice",
-  TRUE_FALSE: "True or false",
-  SHORT_ANSWER: "Short answer",
-} as const;
+import PdfImporter from "@/components/PdfImporter";
+import { useLang } from "@/lib/language-context";
 
 export default function ExamDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { lang } = useLang();
+  const L = (b: string, e: string) => (lang === "bn" ? b : e);
 
   const [exam, setExam] = useState<Exam | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -35,6 +32,22 @@ export default function ExamDetailPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
+
+  const typeLabel = (type: string) =>
+    type === "MCQ" ? L("বহুনির্বাচনি", "Multiple choice") :
+    type === "TRUE_FALSE" ? L("সত্য বা মিথ্যা", "True or false") :
+    type === "SHORT_ANSWER" ? L("সংক্ষিপ্ত উত্তর", "Short answer") : type;
+
+  const stateLabel = (state: string) =>
+    state === "ONGOING" ? L("এখন খোলা", "Open Now") :
+    state === "UPCOMING" ? L("আসন্ন", "Upcoming") :
+    state === "COMPLETED" ? L("সম্পন্ন", "Completed") : state;
+
+  const attemptLabel = (status: string) =>
+    status === "IN_PROGRESS" ? L("চলমান", "In Progress") :
+    status === "SUBMITTED" ? L("জমা দেওয়া হয়েছে", "Submitted") :
+    status === "GRADED" ? L("নম্বর দেওয়া হয়েছে", "Graded") :
+    status === "AUTO_SUBMITTED" ? L("অটো সাবমিট", "Auto Submitted") : status;
 
   const load = useCallback(async () => {
     try {
@@ -57,7 +70,6 @@ export default function ExamDetailPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  // Automatically open the Add Question form if the URL has ?tab=questions
   useEffect(() => {
     if (searchParams.get("tab") === "questions" && !loading && attempts.length === 0) {
       setEditing("new");
@@ -65,7 +77,7 @@ export default function ExamDetailPage() {
   }, [searchParams, loading, attempts.length]);
 
   async function saveTargetExam() {
-    if (!targetExamValue) { setNotice("Please select a target exam."); return; }
+    if (!targetExamValue) { setNotice(L("দয়া করে টার্গেট পরীক্ষা সিলেক্ট করুন।", "Please select a target exam.")); return; }
     setSavingTargetExam(true);
     setNotice("");
     try {
@@ -94,7 +106,7 @@ export default function ExamDetailPage() {
   }
 
   async function removeQuestion(q: Question) {
-    if (!confirm("Delete this question?")) return;
+    if (!confirm(L("এই প্রশ্নটি মুছে ফেলবেন?", "Delete this question?"))) return;
     setNotice("");
     try {
       await api(`/questions/${q.id}`, { method: "DELETE" });
@@ -105,7 +117,7 @@ export default function ExamDetailPage() {
   }
 
   async function removeExam() {
-    if (!confirm("Delete this exam, its questions and every submission? This cannot be undone.")) return;
+    if (!confirm(L("এই পরীক্ষা, এর প্রশ্ন ও সব জমা মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।", "Delete this exam, its questions and every submission? This cannot be undone."))) return;
     try {
       await api(`/exams/${id}`, { method: "DELETE" });
       router.replace("/admin/dashboard");
@@ -118,9 +130,9 @@ export default function ExamDetailPage() {
   if (error || !exam) {
     return (
       <>
-        <Notice tone="bad">{error || "Exam not found."}</Notice>
+        <Notice tone="bad">{error || L("পরীক্ষা পাওয়া যায়নি।", "Exam not found.")}</Notice>
         <p className="mt-4">
-          <Link href="/admin/dashboard" className="btn">Back to exams</Link>
+          <Link href="/admin/dashboard" className="btn">{L("পরীক্ষায় ফিরুন", "Back to exams")}</Link>
         </p>
       </>
     );
@@ -132,21 +144,20 @@ export default function ExamDetailPage() {
   return (
     <>
       <PageTitle title={exam.title}>
-        <Badge tone={stateTone(exam.state)}>{STATE_LABEL[exam.state]}</Badge>
-        <button className="btn btn-danger" onClick={removeExam}>Delete exam</button>
+        <Badge tone={stateTone(exam.state)}>{stateLabel(exam.state)}</Badge>
+        <button className="btn btn-danger" onClick={removeExam}>{L("পরীক্ষা মুছুন", "Delete exam")}</button>
       </PageTitle>
 
       {notice && <div className="mb-4"><Notice tone="bad">{notice}</Notice></div>}
 
       {/* ── Exam details ── */}
       <div className="panel mb-8 p-5">
-        {/* Target Exam row */}
         <div style={{
           display: "flex", alignItems: "center", justifyContent: "space-between",
           marginBottom: "16px", flexWrap: "wrap", gap: "10px",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-            <span style={{ fontSize: "13px", color: "var(--muted)" }}>Target Exam:</span>
+            <span style={{ fontSize: "13px", color: "var(--muted)" }}>{L("টার্গেট পরীক্ষা:", "Target Exam:")}</span>
             {!editingTargetExam ? (
               exam.targetExam ? (
                 <span style={{
@@ -159,7 +170,7 @@ export default function ExamDetailPage() {
                 </span>
               ) : (
                 <span style={{ fontSize: "13px", color: "#b91c1c", fontWeight: 500 }}>
-                  ⚠ No target exam — students cannot see this exam
+                  ⚠ {L("টার্গেট পরীক্ষা নেই — শিক্ষার্থীরা এই পরীক্ষা দেখতে পাবে না", "No target exam — students cannot see this exam")}
                 </span>
               )
             ) : (
@@ -170,24 +181,24 @@ export default function ExamDetailPage() {
                   value={targetExamValue}
                   onChange={(e) => setTargetExamValue(e.target.value)}
                 >
-                  <option value="">— Select category —</option>
-                  <option value="Class 9-10">Class 9-10</option>
-                  <option value="HSC 11-12">HSC 11-12</option>
-                  <option value="English (Basic to Advance)">English (Basic to Advance)</option>
-                  <option value="Admission">Admission</option>
-                  <option value="Nursing">Nursing</option>
-                  <option value="Primary Teacher">Primary Teacher</option>
+                  <option value="">— {L("ক্যাটাগরি সিলেক্ট করুন", "Select category")} —</option>
+                  <option value="Class 9-10">{L("ক্লাস ৯-১০", "Class 9-10")}</option>
+                  <option value="HSC 11-12">{L("HSC ১১-১২", "HSC 11-12")}</option>
+                  <option value="English (Basic to Advance)">{L("ইংরেজি (বেসিক থেকে অ্যাডভান্স)", "English (Basic to Advance)")}</option>
+                  <option value="Admission">{L("ভর্তি পরীক্ষা", "Admission")}</option>
+                  <option value="Nursing">{L("নার্সিং", "Nursing")}</option>
+                  <option value="Primary Teacher">{L("প্রাইমারি শিক্ষক", "Primary Teacher")}</option>
                   <option value="BCS">BCS</option>
-                  <option value="Bank Job">Bank Job</option>
-                  <option value="Niyogon">Niyogon</option>
-                  <option value="All Job Preparation">All Job Preparation</option>
+                  <option value="Bank Job">{L("ব্যাংক জব", "Bank Job")}</option>
+                  <option value="Niyogon">{L("নিয়োগ", "Niyogon")}</option>
+                  <option value="All Job Preparation">{L("সব চাকরির প্রস্তুতি", "All Job Preparation")}</option>
                 </select>
                 <button
                   className="btn btn-primary btn-sm"
                   disabled={savingTargetExam}
                   onClick={saveTargetExam}
                 >
-                  {savingTargetExam ? "Saving…" : "Save"}
+                  {savingTargetExam ? L("সেভ হচ্ছে…", "Saving…") : L("সেভ করুন", "Save")}
                 </button>
                 <button
                   className="btn btn-sm"
@@ -196,7 +207,7 @@ export default function ExamDetailPage() {
                     setEditingTargetExam(false);
                   }}
                 >
-                  Cancel
+                  {L("বাতিল", "Cancel")}
                 </button>
               </div>
             )}
@@ -207,55 +218,53 @@ export default function ExamDetailPage() {
               className="btn btn-sm"
               onClick={() => setEditingTargetExam(true)}
             >
-              {exam.targetExam ? "Change Target Exam" : "Set Target Exam"}
+              {exam.targetExam ? L("টার্গেট পরীক্ষা বদলান", "Change Target Exam") : L("টার্গেট পরীক্ষা সেট করুন", "Set Target Exam")}
             </button>
           )}
         </div>
 
-        {/* Rest of exam details */}
         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
           <div>
-            <dt style={{ color: "var(--muted)" }}>Opens</dt>
+            <dt style={{ color: "var(--muted)" }}>{L("শুরু হবে", "Opens")}</dt>
             <dd className="font-medium">{fmtDateTime(exam.startTime)}</dd>
           </div>
           <div>
-            <dt style={{ color: "var(--muted)" }}>Closes</dt>
+            <dt style={{ color: "var(--muted)" }}>{L("শেষ হবে", "Closes")}</dt>
             <dd className="font-medium">{fmtDateTime(exam.endTime)}</dd>
           </div>
           <div>
-            <dt style={{ color: "var(--muted)" }}>Time allowed</dt>
-            <dd className="font-medium">{exam.durationMinutes} minutes</dd>
+            <dt style={{ color: "var(--muted)" }}>{L("সময়", "Time allowed")}</dt>
+            <dd className="font-medium">{exam.durationMinutes} {L("মিনিট", "minutes")}</dd>
           </div>
           <div>
-            <dt style={{ color: "var(--muted)" }}>Total / passing marks</dt>
+            <dt style={{ color: "var(--muted)" }}>{L("মোট / পাস নম্বর", "Total / passing marks")}</dt>
             <dd className="font-medium">{exam.totalMarks} / {exam.passingMarks}</dd>
           </div>
           <div>
-            <dt style={{ color: "var(--muted)" }}>Tab switches allowed</dt>
+            <dt style={{ color: "var(--muted)" }}>{L("ট্যাব সুইচের অনুমতি", "Tab switches allowed")}</dt>
             <dd className="font-medium">
-              {exam.maxTabSwitches === 0 ? "Not checked" : exam.maxTabSwitches}
+              {exam.maxTabSwitches === 0 ? L("চেক করা হবে না", "Not checked") : exam.maxTabSwitches}
             </dd>
           </div>
           <div>
-            <dt style={{ color: "var(--muted)" }}>Question order</dt>
+            <dt style={{ color: "var(--muted)" }}>{L("প্রশ্নের ক্রম", "Question order")}</dt>
             <dd className="font-medium">
-              {exam.shuffleQuestions ? "Shuffled per student" : "Fixed"}
+              {exam.shuffleQuestions ? L("প্রতি শিক্ষার্থীর জন্য এলোমেলো", "Shuffled per student") : L("নির্দিষ্ট", "Fixed")}
             </dd>
           </div>
           {exam.description && (
             <div className="sm:col-span-3">
-              <dt style={{ color: "var(--muted)" }}>Description</dt>
+              <dt style={{ color: "var(--muted)" }}>{L("বিবরণ", "Description")}</dt>
               <dd>{exam.description}</dd>
             </div>
           )}
         </dl>
       </div>
 
-      {/* Warning if no targetExam */}
       {!exam.targetExam && (
         <div className="mb-6">
           <Notice tone="warn">
-            This exam has no target exam — no students can see it. Click &quot;Set Target Exam&quot; above to assign one.
+            {L("এই পরীক্ষার টার্গেট পরীক্ষা নেই — কোনো শিক্ষার্থী এটি দেখতে পাবে না। উপরে \"টার্গেট পরীক্ষা সেট করুন\" এ ক্লিক করে একটি সেট করুন।", "This exam has no target exam — no students can see it. Click \"Set Target Exam\" above to assign one.")}
           </Notice>
         </div>
       )}
@@ -263,15 +272,14 @@ export default function ExamDetailPage() {
       {/* ── Questions ── */}
       <section className="mb-10">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold">Questions ({questions.length})</h2>
+          <h2 className="text-xl font-semibold">{L("প্রশ্ন", "Questions")} ({questions.length})</h2>
           {!locked && editing === null && (
             <button className="btn btn-primary" onClick={() => setEditing("new")}>
-              Add question manually
+              {L("ম্যানুয়ালি প্রশ্ন যোগ করুন", "Add question manually")}
             </button>
           )}
         </div>
 
-        {/* ── PDF IMPORTER ADDED HERE ── */}
         {!locked && (
           <PdfImporter examId={exam.id} onImportComplete={load} />
         )}
@@ -279,7 +287,7 @@ export default function ExamDetailPage() {
         {locked && (
           <div className="mb-3">
             <Notice tone="warn">
-              Students have already started this exam — questions are locked.
+              {L("শিক্ষার্থীরা ইতিমধ্যে এই পরীক্ষা শুরু করেছে — প্রশ্ন লক করা আছে।", "Students have already started this exam — questions are locked.")}
             </Notice>
           </div>
         )}
@@ -287,7 +295,7 @@ export default function ExamDetailPage() {
         {questions.length > 0 && marksSum !== exam.totalMarks && (
           <div className="mb-3">
             <Notice tone="warn">
-              Questions add up to {marksSum} marks but the exam total is {exam.totalMarks}.
+              {L(`প্রশ্নগুলোর মোট নম্বর ${marksSum}, কিন্তু পরীক্ষার মোট নম্বর ${exam.totalMarks}।`, `Questions add up to ${marksSum} marks but the exam total is ${exam.totalMarks}.`)}
             </Notice>
           </div>
         )}
@@ -306,7 +314,7 @@ export default function ExamDetailPage() {
 
         {questions.length === 0 ? (
           <p className="panel p-4 text-sm" style={{ color: "var(--muted)" }}>
-            No questions yet. Students cannot start until you add at least one.
+            {L("এখনো কোনো প্রশ্ন নেই। অন্তত একটি প্রশ্ন যোগ না করলে শিক্ষার্থীরা শুরু করতে পারবে না।", "No questions yet. Students cannot start until you add at least one.")}
           </p>
         ) : (
           <ol className="space-y-3">
@@ -315,7 +323,7 @@ export default function ExamDetailPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="mb-1 text-xs" style={{ color: "var(--muted)" }}>
-                      Question {i + 1} · {TYPE_LABEL[q.questionType]} · {q.marks} mark{q.marks === 1 ? "" : "s"}
+                      {L("প্রশ্ন", "Question")} {i + 1} · {typeLabel(q.questionType)} · {q.marks} {L("নম্বর", q.marks === 1 ? "mark" : "marks")}
                     </p>
                     <p className="whitespace-pre-wrap font-medium">{q.questionText}</p>
                     {q.options && (
@@ -331,14 +339,14 @@ export default function ExamDetailPage() {
                     )}
                     {q.questionType === "SHORT_ANSWER" && (
                       <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>
-                        Graded by hand after submission.
+                        {L("জমা দেওয়ার পর হাতে নম্বর দেওয়া হবে।", "Graded by hand after submission.")}
                       </p>
                     )}
                   </div>
                   {!locked && (
                     <div className="flex gap-2">
-                      <button className="btn btn-sm" onClick={() => setEditing(q)}>Edit</button>
-                      <button className="btn btn-sm btn-danger" onClick={() => removeQuestion(q)}>Delete</button>
+                      <button className="btn btn-sm" onClick={() => setEditing(q)}>{L("এডিট", "Edit")}</button>
+                      <button className="btn btn-sm btn-danger" onClick={() => removeQuestion(q)}>{L("মুছুন", "Delete")}</button>
                     </div>
                   )}
                 </div>
@@ -351,28 +359,28 @@ export default function ExamDetailPage() {
       {/* ── Submissions ── */}
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold">Submissions ({attempts.length})</h2>
+          <h2 className="text-xl font-semibold">{L("জমা", "Submissions")} ({attempts.length})</h2>
           {attempts.length > 0 && (
             <a className="btn" href={`/api/attempts/exam/${exam.id}/export`}>
-              Download CSV
+              {L("CSV ডাউনলোড", "Download CSV")}
             </a>
           )}
         </div>
 
         {attempts.length === 0 ? (
           <p className="panel p-4 text-sm" style={{ color: "var(--muted)" }}>
-            Nobody has started this exam yet.
+            {L("এখনো কেউ এই পরীক্ষা শুরু করেনি।", "Nobody has started this exam yet.")}
           </p>
         ) : (
           <div className="panel overflow-x-auto">
             <table className="table">
               <thead>
                 <tr>
-                  <th>Student</th>
-                  <th>Status</th>
-                  <th>Score</th>
-                  <th>Tab switches</th>
-                  <th>Started</th>
+                  <th>{L("শিক্ষার্থী", "Student")}</th>
+                  <th>{L("স্ট্যাটাস", "Status")}</th>
+                  <th>{L("স্কোর", "Score")}</th>
+                  <th>{L("ট্যাব সুইচ", "Tab switches")}</th>
+                  <th>{L("শুরু করেছে", "Started")}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -385,7 +393,7 @@ export default function ExamDetailPage() {
                         {a.student.email}
                       </span>
                     </td>
-                    <td><Badge tone={attemptTone(a.status)}>{ATTEMPT_LABEL[a.status]}</Badge></td>
+                    <td><Badge tone={attemptTone(a.status)}>{attemptLabel(a.status)}</Badge></td>
                     <td>
                       {a.status === "IN_PROGRESS"
                         ? "—"
@@ -396,11 +404,11 @@ export default function ExamDetailPage() {
                     <td className="text-right">
                       {a.status === "IN_PROGRESS" ? (
                         <span className="text-xs" style={{ color: "var(--muted)" }}>
-                          Still answering
+                          {L("এখনো উত্তর দিচ্ছে", "Still answering")}
                         </span>
                       ) : (
                         <Link href={`/admin/attempts/${a.id}`} className="btn btn-sm">
-                          Review and grade
+                          {L("রিভিউ ও নম্বর দিন", "Review and grade")}
                         </Link>
                       )}
                     </td>

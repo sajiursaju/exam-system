@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { useLang } from "@/lib/language-context";
 
 type Payment = {
   id: number;
@@ -9,7 +10,7 @@ type Payment = {
   name: string;
   phone?: string;
   email?: string;
-  type: string; // BOOK / COURSE / EXAM
+  type: string;
   title: string;
   total: number;
   status: string;
@@ -19,6 +20,8 @@ type Payment = {
 };
 
 export default function AdminRevenue() {
+  const { lang } = useLang();
+  const L = (b: string, e: string) => (lang === "bn" ? b : e);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("ALL");
@@ -30,7 +33,6 @@ export default function AdminRevenue() {
     try {
       let list: Payment[] = [];
 
-      // 1. Book Orders = Payments
       try {
         const b: any = await api("/admin/book-orders");
         const orders = b.orders || b.bookOrders || b.data || (Array.isArray(b) ? b : []);
@@ -52,12 +54,10 @@ export default function AdminRevenue() {
         }
       } catch (e) { console.log("book orders failed", e); }
 
-      // 2. All Payments (if you have /admin/payments)
       try {
         const p: any = await api("/admin/payments");
         const arr = p.payments || p.data || (Array.isArray(p) ? p : []);
         for (const x of arr || []) {
-          // avoid duplicate book orders already added
           if (list.some((l) => l.transactionId === x.transactionId && l.transactionId !== "-")) continue;
           list.push({
             id: x.id,
@@ -115,11 +115,28 @@ export default function AdminRevenue() {
 
   const shownTotal = shown.filter((p) => ["PAID", "DELIVERED", "SHIPPED", "COMPLETED", "SUCCESS"].includes(p.status)).reduce((s, p) => s + p.total, 0);
 
+  const statusLabel = (s: string) =>
+    s === "ALL" ? L("সব", "ALL") :
+    s === "PAID" ? L("পেইড", "PAID") :
+    s === "PENDING" ? L("পেন্ডিং", "PENDING") :
+    s === "SHIPPED" ? L("পাঠানো হয়েছে", "SHIPPED") :
+    s === "DELIVERED" ? L("ডেলিভারি হয়েছে", "DELIVERED") :
+    s === "CANCELLED" ? L("বাতিল", "CANCELLED") :
+    s === "REJECTED" ? L("প্রত্যাখ্যাত", "REJECTED") :
+    s === "COMPLETED" ? L("সম্পন্ন", "COMPLETED") :
+    s === "SUCCESS" ? L("সফল", "SUCCESS") :
+    s === "FAILED" ? L("ব্যর্থ", "FAILED") : s;
+
+  const typeLabel = (t: string) =>
+    t === "BOOK" ? L("বই", "BOOK") :
+    t === "COURSE" ? L("কোর্স", "COURSE") :
+    t === "EXAM" ? L("পরীক্ষা", "EXAM") : t;
+
   const cards = [
-    { label: "Total Revenue (PAID)", value: `৳${stats.totalRevenue}`, sub: `${stats.paidCount} paid payments`, color: "text-[#2dd4bf] border-teal-400/30" },
-    { label: "Today Revenue", value: `৳${stats.todayRevenue}`, sub: "Paid today", color: "text-white border-teal-400/20" },
-    { label: "This Month", value: `৳${stats.monthRevenue}`, sub: "Paid this month", color: "text-white border-teal-400/20" },
-    { label: "Pending Amount", value: `৳${stats.pendingAmount}`, sub: `${stats.pendingCount} pending`, color: "text-yellow-300 border-yellow-500/30" },
+    { label: L("মোট আয় (পেইড)", "Total Revenue (PAID)"), value: `৳${stats.totalRevenue}`, sub: `${stats.paidCount} ${L("টি পেইড পেমেন্ট", "paid payments")}`, color: "text-[#2dd4bf] border-teal-400/30" },
+    { label: L("আজকের আয়", "Today Revenue"), value: `৳${stats.todayRevenue}`, sub: L("আজ পেইড হয়েছে", "Paid today"), color: "text-white border-teal-400/20" },
+    { label: L("এই মাস", "This Month"), value: `৳${stats.monthRevenue}`, sub: L("এই মাসে পেইড হয়েছে", "Paid this month"), color: "text-white border-teal-400/20" },
+    { label: L("পেন্ডিং টাকা", "Pending Amount"), value: `৳${stats.pendingAmount}`, sub: `${stats.pendingCount} ${L("টি পেন্ডিং", "pending")}`, color: "text-yellow-300 border-yellow-500/30" },
   ];
 
   return (
@@ -127,53 +144,50 @@ export default function AdminRevenue() {
       <div className="mx-auto max-w-6xl px-4 py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-black">💰 Revenue - All Payments</h1>
-            <p className="mt-1 text-sm text-slate-400">{stats.totalCount} total payments • {stats.paidCount} paid • {stats.pendingCount} pending • {stats.cancelledCount} cancelled</p>
+            <h1 className="text-2xl font-black">💰 {L("আয় - সব পেমেন্ট", "Revenue - All Payments")}</h1>
+            <p className="mt-1 text-sm text-slate-400">{stats.totalCount} {L("টি মোট পেমেন্ট", "total payments")} • {stats.paidCount} {L("পেইড", "paid")} • {stats.pendingCount} {L("পেন্ডিং", "pending")} • {stats.cancelledCount} {L("বাতিল", "cancelled")}</p>
           </div>
-          <button onClick={load} className="rounded-full border border-teal-400/30 bg-[#10263A] px-4 py-2 text-xs font-bold text-slate-200">↻ Refresh</button>
+          <button onClick={load} className="rounded-full border border-teal-400/30 bg-[#10263A] px-4 py-2 text-xs font-bold text-slate-200">↻ {L("রিফ্রেশ", "Refresh")}</button>
         </div>
 
-        {/* STATS */}
         <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
           {cards.map((c) => (
             <div key={c.label} className={`rounded-xl border bg-[#10263A] p-4 ${c.color}`}>
-              <p className="text- font-bold uppercase tracking-wider text-slate-400">{c.label}</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{c.label}</p>
               <p className="mt-2 text-2xl font-black">{c.value}</p>
               <p className="mt-1 text-xs text-slate-400">{c.sub}</p>
             </div>
           ))}
         </div>
 
-        {/* FILTERS */}
         <div className="mt-5 flex flex-wrap gap-2">
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name / phone / TrxID / title..."
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={L("নাম / ফোন / TrxID / শিরোনাম খুঁজুন...", "Search name / phone / TrxID / title...")}
             className="w-full rounded-full border border-teal-400/20 bg-[#10263A] px-4 py-2 text-sm text-white outline-none placeholder:text-slate-500 md:w-72" />
           {["ALL", "PAID", "PENDING", "SHIPPED", "DELIVERED", "CANCELLED"].map((f) => (
-            <button key={f} onClick={() => setFilter(f)} className={`rounded-full border px-4 py-2 text-xs font-bold ${filter === f ? "bg-[#2dd4bf] text-[#0B1220] border-[#2dd4bf]" : "bg-[#10263A] text-slate-300 border-teal-400/20"}`}>{f}</button>
+            <button key={f} onClick={() => setFilter(f)} className={`rounded-full border px-4 py-2 text-xs font-bold ${filter === f ? "bg-[#2dd4bf] text-[#0B1220] border-[#2dd4bf]" : "bg-[#10263A] text-slate-300 border-teal-400/20"}`}>{statusLabel(f)}</button>
           ))}
           <select value={method} onChange={(e) => setMethod(e.target.value)} className="rounded-full border border-teal-400/20 bg-[#10263A] px-4 py-2 text-xs font-bold text-slate-200 outline-none">
-            {methods.map((m) => <option key={m} value={m}>{m === "ALL" ? "All Methods" : m}</option>)}
+            {methods.map((m) => <option key={m} value={m}>{m === "ALL" ? L("সব মাধ্যম", "All Methods") : m}</option>)}
           </select>
         </div>
 
-        <p className="mt-4 text-sm text-slate-400">Showing {shown.length} payments • Paid total in this view: <span className="font-black text-[#2dd4bf]">৳{shownTotal}</span></p>
+        <p className="mt-4 text-sm text-slate-400">{L("দেখানো হচ্ছে", "Showing")} {shown.length} {L("টি পেমেন্ট", "payments")} • {L("এই ভিউতে পেইড মোট:", "Paid total in this view:")} <span className="font-black text-[#2dd4bf]">৳{shownTotal}</span></p>
 
-        {/* TABLE */}
         {loading ? (
-          <p className="mt-6 text-slate-400">Loading payments...</p>
+          <p className="mt-6 text-slate-400">{L("পেমেন্ট লোড হচ্ছে...", "Loading payments...")}</p>
         ) : shown.length === 0 ? (
-          <p className="mt-6 rounded-xl border border-teal-400/20 bg-[#10263A] p-8 text-center text-slate-400">No payments found</p>
+          <p className="mt-6 rounded-xl border border-teal-400/20 bg-[#10263A] p-8 text-center text-slate-400">{L("কোনো পেমেন্ট পাওয়া যায়নি", "No payments found")}</p>
         ) : (
           <div className="mt-4 overflow-x-auto rounded-xl border border-teal-400/20 bg-[#10263A]">
             <table className="w-full min-w- text-left text-sm">
               <thead>
                 <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-400">
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Item</th>
-                  <th className="px-4 py-3">Method / TrxID</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Amount</th>
+                  <th className="px-4 py-3">{L("তারিখ", "Date")}</th>
+                  <th className="px-4 py-3">{L("ক্রেতা", "Customer")}</th>
+                  <th className="px-4 py-3">{L("আইটেম", "Item")}</th>
+                  <th className="px-4 py-3">{L("মাধ্যম / TrxID", "Method / TrxID")}</th>
+                  <th className="px-4 py-3">{L("স্ট্যাটাস", "Status")}</th>
+                  <th className="px-4 py-3 text-right">{L("টাকা", "Amount")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -181,9 +195,9 @@ export default function AdminRevenue() {
                   <tr key={`${p.type}-${p.id}-${p.transactionId}`} className="border-b border-white/5 hover:bg-white/5">
                     <td className="px-4 py-3 text-xs text-slate-400">{new Date(p.createdAt).toLocaleDateString()}<br /><span className="text-slate-500">{new Date(p.createdAt).toLocaleTimeString()}</span></td>
                     <td className="px-4 py-3"><p className="font-bold text-white">{p.name}</p><p className="text-xs text-slate-400">{p.phone || p.email || ""}</p></td>
-                    <td className="px-4 py-3"><span className="rounded-full bg-teal-500/10 border border-teal-400/20 px-2 py-0.5 text- font-bold text-teal-300">{p.type}</span><p className="mt-1 text-slate-300">{p.title}</p></td>
+                    <td className="px-4 py-3"><span className="rounded-full bg-teal-500/10 border border-teal-400/20 px-2 py-0.5 text- font-bold text-teal-300">{typeLabel(p.type)}</span><p className="mt-1 text-slate-300">{p.title}</p></td>
                     <td className="px-4 py-3 text-xs text-slate-300">{p.paymentMethod}<br /><span className="text-slate-500">{p.transactionId}</span></td>
-                    <td className="px-4 py-3"><span className={`rounded-full px-3 py-1 text-xs font-bold ${["PAID", "DELIVERED", "SHIPPED", "COMPLETED", "SUCCESS"].includes(p.status) ? "bg-green-500/15 text-green-300 border border-green-500/30" : p.status === "PENDING" ? "bg-yellow-500/15 text-yellow-300 border border-yellow-500/30" : "bg-red-500/15 text-red-300 border border-red-500/30"}`}>{p.status}</span></td>
+                    <td className="px-4 py-3"><span className={`rounded-full px-3 py-1 text-xs font-bold ${["PAID", "DELIVERED", "SHIPPED", "COMPLETED", "SUCCESS"].includes(p.status) ? "bg-green-500/15 text-green-300 border border-green-500/30" : p.status === "PENDING" ? "bg-yellow-500/15 text-yellow-300 border border-yellow-500/30" : "bg-red-500/15 text-red-300 border border-red-500/30"}`}>{statusLabel(p.status)}</span></td>
                     <td className="px-4 py-3 text-right font-black text-white">৳{p.total}</td>
                   </tr>
                 ))}

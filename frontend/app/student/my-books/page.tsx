@@ -33,15 +33,22 @@ export default function MyBooksPage() {
 
   const handleView = (item: BookItem) => {
     if (!item.viewToken) { alert(t("bookViewNotAvailable") || "View not available yet"); return; }
-    // ✅ SECURE VIEWER - Never open /api/... directly
-    router.push(`/student/books/view/${item.viewToken}`);
+    // ✅ CHROME DIRECT OPEN - Download button asuk
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/api\/?$/, "");
+    window.open(`${apiUrl}/api/book-orders/view/${item.viewToken}`, "_blank");
   };
 
   const handleDownload = (item: BookItem) => {
-    if (item.book.system !== "FREE") { alert(t("bookPaidViewOnly") || "Paid PDF is View Only"); return; }
-    if (!item.downloadToken) { alert(t("bookDownloadNotAvailable") || "Download not available"); return; }
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-    window.open(`${apiUrl}/api/book-orders/download/${item.downloadToken}`, "_blank");
+    // ✅ FREE + PAID both download asuk
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/api\/?$/, "");
+    if (item.book.system === "FREE") {
+      if (!item.downloadToken) { alert(t("bookDownloadNotAvailable") || "Download not available"); return; }
+      window.open(`${apiUrl}/api/book-orders/download/${item.downloadToken}`, "_blank");
+      return;
+    }
+    // PAID - Chrome view link diyei download hobe
+    if (!item.viewToken) { alert(t("bookDownloadNotAvailable") || "Download not available"); return; }
+    window.open(`${apiUrl}/api/book-orders/view/${item.viewToken}`, "_blank");
   };
 
   if (loading) return <div style={{ background: "#0B1220", minHeight: "100vh", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>{t("loading") || "Loading..."}</div>;
@@ -85,14 +92,12 @@ export default function MyBooksPage() {
                     <div style={{ marginTop: 6, display: "flex", gap: 8, flexWrap: "wrap" }}>
                       <span style={{ background: "#10263A", border: "1px solid #2dd4bf", padding: "3px 10px", borderRadius: 20, fontSize: 12 }}>{item.type}</span>
                       <span style={{ background: isFree ? "#2dd4bf" : "#fef08a", color: "#0B1220", padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 700 }}>{isFree ? "FREE" : "PAID"}</span>
-                      {item.type === "PDF" && !isFree && <span style={{ background: "#fef08a", color: "#000", padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 700 }}>🔒 {t("viewOnly") || "View Only"}</span>}
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                     {isPending && <button disabled style={{ background: "#334155", color: "#94a3b8", border: "none", padding: "10px 18px", borderRadius: 10, fontWeight: 700 }}>🔒 {t("locked") || "Locked"}</button>}
                     {isPaid && item.type === "PDF" && <button onClick={() => handleView(item)} style={{ background: "#2dd4bf", color: "#0B1220", border: "none", padding: "10px 18px", borderRadius: 10, fontWeight: 700, cursor: "pointer" }}>👁 {t("viewBook") || "View"}</button>}
-                    {isPaid && item.type === "PDF" && isFree && <button onClick={() => handleDownload(item)} style={{ background: "#fff", color: "#0B1220", border: "none", padding: "10px 18px", borderRadius: 10, fontWeight: 700, cursor: "pointer" }}>⬇ {t("downloadBook") || "Download"}</button>}
-                    {isPaid && item.type === "PDF" && !isFree && <span style={{ background: "#1e293b", color: "#94a3b8", padding: "10px 14px", borderRadius: 10, fontSize: 13, fontWeight: 600 }}>🚫 {t("noDownload") || "No Download"}</span>}
+                    {isPaid && item.type === "PDF" && <button onClick={() => handleDownload(item)} style={{ background: "#fff", color: "#0B1220", border: "none", padding: "10px 18px", borderRadius: 10, fontWeight: 700, cursor: "pointer" }}>⬇ {t("downloadBook") || "Download"}</button>}
                   </div>
                 </div>
               );

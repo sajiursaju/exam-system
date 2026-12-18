@@ -10,7 +10,7 @@ const FREE_CATEGORIES = [
   { label: "English", slug: "english", emoji: "🇬🇧" },
   { label: "Admission", slug: "admission", emoji: "🏫" },
   { label: "Nursing", slug: "nursing", emoji: "🩺" },
-  { label: "Primary Teacher", slug: "primary-teacher", emoji: "👩🏫" },
+  { label: "Primary Teacher", slug: "primary-teacher", emoji: "👩‍🏫" },
   { label: "BCS", slug: "bcs", emoji: "🏛" },
   { label: "Bank Job", slug: "bank-job", emoji: "🏦" },
   { label: "Niyogon", slug: "niyogon", emoji: "📋" },
@@ -98,7 +98,7 @@ export default function Hero() {
               <button type="button" onClick={() => setCurrent((current + 1) % slides.length)}>›</button>
             </div>
           </div>
-          <div className="hero-caption">Learn. Practice. Succeed.</div>
+          <div className="hero-caption">{lang === "bn" ? "শিখুন। প্র্যাকটিস করুন। সফল হোন।" : "Learn. Practice. Succeed."}</div>
           <div className="hero-caption2">{t("caption")}</div>
         </div>
         <div className="hero-visual">
@@ -108,7 +108,7 @@ export default function Hero() {
             {FLOAT_CHIPS.map((c) => (
               <span key={c.label} className={`hero-chip ${c.cls}`}>{c.emoji} {c.label}</span>
             ))}
-            <div className="hero-badge-3d">All in One Place</div>
+            <div className="hero-badge-3d">{lang === "bn" ? "সব এক জায়গায়" : "All in One Place"}</div>
           </div>
         </div>
       </div>
@@ -117,7 +117,7 @@ export default function Hero() {
           <div className="free-modal" onClick={(e) => e.stopPropagation()}>
             <div className="free-modal-head">
               <div>
-                <p className="free-modal-eyebrow">🎯 FREE EXAM</p>
+                <p className="free-modal-eyebrow">{lang === "bn" ? "🎯 ফ্রি পরীক্ষা" : "🎯 FREE EXAM"}</p>
                 <h3 className="free-modal-title">{lang === "bn" ? "তোমার বেস যাচাই করো" : "Test Your Base First"}</h3>
                 <p className="free-modal-sub">{lang === "bn" ? "১টা ক্যাটাগরি বেছে নাও - ঐ ক্যাটাগরির ১টা ফ্রি পরীক্ষা পাবে।" : "Choose 1 category - you will get 1 FREE exam for that category."}</p>
               </div>
@@ -131,9 +131,9 @@ export default function Hero() {
               ))}
             </div>
             <button type="button" onClick={handleStartFree} disabled={!selectedCat} className="free-start-btn">
-              {selectedCat ? `Start FREE Exam - ${FREE_CATEGORIES.find(c => c.slug === selectedCat)?.label} →` : (lang === "bn" ? "আগে ক্যাটাগরি বেছে নাও" : "Select a Category First")}
+              {selectedCat ? `${lang === "bn" ? "ফ্রি পরীক্ষা শুরু করো" : "Start FREE Exam"} - ${FREE_CATEGORIES.find(c => c.slug === selectedCat)?.label} →` : (lang === "bn" ? "আগে ক্যাটাগরি বেছে নাও" : "Select a Category First")}
             </button>
-            <p className="free-modal-note">No payment. Signup only - 2 min.</p>
+            <p className="free-modal-note">{lang === "bn" ? "পেমেন্ট লাগবে না। শুধু সাইনআপ - ২ মিনিট।" : "No payment. Signup only - 2 min."}</p>
           </div>
         </div>
       )}

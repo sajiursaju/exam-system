@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { useLang } from "@/lib/language-context";
 
 type Book = {
   id: number;
@@ -30,6 +31,8 @@ type Book = {
 
 export default function BooksSection() {
   const router = useRouter();
+  const { lang } = useLang();
+  const L = (b: string, e: string) => (lang === "bn" ? b : e);
   const [books, setBooks] = useState<Book[]>([]);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("All Types");
@@ -41,7 +44,6 @@ export default function BooksSection() {
       try {
         const data: any = await api("/books");
         const list = data?.books || data?.data || (Array.isArray(data) ? data : []);
-        console.log("BOOKS API:", list); // ✅ Check in console if sahu is here
         setBooks(list);
       } catch {
         setBooks([]);
@@ -58,7 +60,7 @@ export default function BooksSection() {
         if (m) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`;
       }
       if (raw.startsWith("/uploads") || raw.startsWith("uploads")) {
-        const base = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/$/, "");
+        const base = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/api\/?$/, "").replace(/\/$/, "");
         return raw.startsWith("/") ? `${base}${raw}` : `${base}/${raw}`;
       }
       return raw;
@@ -71,28 +73,15 @@ export default function BooksSection() {
     return "";
   }
 
-  // ✅ FIXED - Check PDF and Physical separately, a book can have BOTH
   function hasPDF(book: Book): boolean {
-    // FREE book: system FREE, pdfPrice 0 -> has PDF
-    // PAID book: pdfPrice > 0 -> has PDF
-    // If pdfPrice is null and system is FREE -> has PDF (Drive)
     if (book.system === "FREE") return true;
     return book.pdfPrice !== undefined && book.pdfPrice !== null;
   }
   function hasPhysical(book: Book): boolean {
     return book.physicalPrice != null && Number(book.physicalPrice) > 0;
   }
-  function isPDF(book: Book): boolean {
-    // For card display: if book has PDF and no Physical, show as PDF
-    // If book has BOTH, we still show PDF card (main) - user can choose type in detail page
-    return hasPDF(book);
-  }
-  function isPhysical(book: Book): boolean {
-    return hasPhysical(book) && !hasPDF(book);
-  }
 
   function getPrice(book: Book): number {
-    // ✅ PDF price first, because your sahu book is PDF Tk 111
     if (book.pdfPrice !== undefined && book.pdfPrice !== null) return Number(book.pdfPrice) || 0;
     if (book.physicalPrice !== undefined && book.physicalPrice !== null) return Number(book.physicalPrice) || 0;
     return Number(book.price) || 0;
@@ -106,13 +95,12 @@ export default function BooksSection() {
     e.stopPropagation();
     const price = getPrice(book);
     const cover = getCover(book);
-    // ✅ PDF is default type for this card, Physical only if book has NO PDF
     const type = hasPDF(book) ? "PDF" : "PHYSICAL";
     const cart = JSON.parse(localStorage.getItem("book-cart") || localStorage.getItem("cart") || "[]");
     const existing = cart.find((it: any) => String(it.id) === String(book.id) && it.type === type);
     if (existing) {
       if (existing.type !== "PDF") existing.qty += 1;
-      setToast(`${book.title} already in cart`);
+      setToast(L(`${book.title} ইতিমধ্যে কার্টে আছে`, `${book.title} already in cart`));
     } else {
       cart.push({
         id: book.id,
@@ -128,7 +116,7 @@ export default function BooksSection() {
         pages: getPages(book),
         qty: 1,
       });
-      setToast(`${book.title} added to cart!`);
+      setToast(L(`${book.title} কার্টে যোগ হয়েছে!`, `${book.title} added to cart!`));
     }
     localStorage.setItem("book-cart", JSON.stringify(cart));
     localStorage.setItem("cart", JSON.stringify(cart));
@@ -145,16 +133,20 @@ export default function BooksSection() {
     return true;
   });
 
+  const typeLabel = (t: string) =>
+    t === "All Types" ? L("সব ধরন", "All Types") :
+    t === "Physical Book" ? L("হার্ডকপি বই", "Physical Book") : "PDF";
+
   return (
     <section className="w-full bg-[#F3F5F7] py-10">
       <div className="mx-auto max-w-6xl px-4">
-        <p className="text-xs font-bold tracking-widest text-[#0E5A5F]">📚 BOOK STORE</p>
-        <p className="mt-1 text-sm text-slate-500">Best books for your exam preparation</p>
+        <p className="text-xs font-bold tracking-widest text-[#0E5A5F]">📚 {L("বইয়ের দোকান", "BOOK STORE")}</p>
+        <p className="mt-1 text-sm text-slate-500">{L("আপনার পরীক্ষার প্রস্তুতির জন্য সেরা বই", "Best books for your exam preparation")}</p>
 
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="🔍 Search book, author, category... e.g. bdpia, BCS"
+          placeholder={L("🔍 বই, লেখক, ক্যাটাগরি খুঁজুন... যেমন বিসিএস", "🔍 Search book, author, category... e.g. bdpia, BCS")}
           className="mt-5 w-full rounded-full border border-slate-200 bg-white px-5 py-3 text-sm text-slate-900 outline-none focus:border-teal-600"
         />
 
@@ -162,10 +154,10 @@ export default function BooksSection() {
           {["All Types", "PDF", "Physical Book"].map((t) => (
             <button key={t} onClick={() => setTypeFilter(t)}
               className={`rounded-full px-4 py-1.5 text-xs font-semibold ${typeFilter === t ? "bg-slate-900 text-white" : "bg-white text-slate-600 border border-slate-200"}`}>
-              {t}
+              {typeLabel(t)}
             </button>
           ))}
-          <span className="text-xs text-slate-400">{filtered.length} books found</span>
+          <span className="text-xs text-slate-400">{L(`${filtered.length}টি বই পাওয়া গেছে`, `${filtered.length} books found`)}</span>
         </div>
 
         <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
@@ -188,18 +180,18 @@ export default function BooksSection() {
                   )}
                   <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text- font-bold uppercase text-white">{book.category}</span>
                   {physical && (
-                    <span className="absolute right-2 top-2 rounded-full bg-green-500 px-2 py-0.5 text- font-bold text-white">Stock: {book.stock ?? 0}</span>
+                    <span className="absolute right-2 top-2 rounded-full bg-green-500 px-2 py-0.5 text- font-bold text-white">{L("স্টক", "Stock")}: {book.stock ?? 0}</span>
                   )}
                   {pdf && <span className="absolute bottom-2 left-2 rounded bg-red-600 px-1.5 py-0.5 text- font-black text-white">PDF</span>}
-                  {!pdf && physical && <span className="absolute bottom-2 left-2 rounded bg-green-600 px-1.5 py-0.5 text- font-black text-white">Physical</span>}
+                  {!pdf && physical && <span className="absolute bottom-2 left-2 rounded bg-green-600 px-1.5 py-0.5 text- font-black text-white">{L("হার্ডকপি", "Physical")}</span>}
                 </div>
                 <div className="p-2.5">
                   <h3 onClick={() => router.push(`/books/${book.slug || book.id}`)} className="cursor-pointer truncate text-sm font-bold text-slate-900">{book.title}</h3>
-                  <p className="truncate text-xs text-slate-500">by {book.author || "Mr Exam Mentor"}</p>
-                  <p className="mt-1 text-sm font-black text-slate-900">৳{price} <span className={`ml-1 rounded-full px-1.5 py-0.5 text- font-bold ${pdf ? "bg-red-50 text-red-600" : "bg-green-50 text-green-700"}`}>{pdf ? "PDF" : "Physical"}</span></p>
-                  {pages > 0 && <p className="mt-0.5 text-xs text-slate-400">{pages} Pages</p>}
+                  <p className="truncate text-xs text-slate-500">{L("লেখক", "by")} {book.author || "Mr Exam Mentor"}</p>
+                  <p className="mt-1 text-sm font-black text-slate-900">{price === 0 ? L("ফ্রি", "FREE") : `৳${price}`} <span className={`ml-1 rounded-full px-1.5 py-0.5 text- font-bold ${pdf ? "bg-red-50 text-red-600" : "bg-green-50 text-green-700"}`}>{pdf ? "PDF" : L("হার্ডকপি", "Physical")}</span></p>
+                  {pages > 0 && <p className="mt-0.5 text-xs text-slate-400">{pages} {L("পৃষ্ঠা", "Pages")}</p>}
                   <button onClick={(e) => handleAddToCart(book, e)} className={`mt-2 w-full rounded-full py-1.5 text-xs font-bold text-white ${addedId === book.id ? "bg-green-600" : "bg-[#0E5A5F]"}`}>
-                    {addedId === book.id ? "✓ Added" : "🛒 Add to Cart"}
+                    {addedId === book.id ? L("✓ যোগ হয়েছে", "✓ Added") : L("🛒 কার্টে যোগ করুন", "🛒 Add to Cart")}
                   </button>
                 </div>
               </div>
@@ -209,7 +201,7 @@ export default function BooksSection() {
 
         {filtered.length === 0 && (
           <div className="mt-6 rounded-2xl border border-dashed bg-white p-10 text-center">
-            <p className="font-bold text-slate-900">No books found</p>
+            <p className="font-bold text-slate-900">{L("কোনো বই পাওয়া যায়নি", "No books found")}</p>
           </div>
         )}
 
@@ -217,7 +209,7 @@ export default function BooksSection() {
           <div className="fixed bottom-6 left-1/2 z-[9999] -translate-x-1/2">
             <div className="flex items-center gap-3 rounded-full bg-slate-900 px-5 py-3 text-white shadow-2xl">
               <span className="text-sm font-semibold">{toast}</span>
-              <button onClick={() => router.push("/cart")} className="rounded-full bg-white px-4 py-1.5 text-sm font-bold text-slate-900">View Cart</button>
+              <button onClick={() => router.push("/cart")} className="rounded-full bg-white px-4 py-1.5 text-sm font-bold text-slate-900">{L("কার্ট দেখুন", "View Cart")}</button>
             </div>
           </div>
         )}

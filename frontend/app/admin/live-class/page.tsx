@@ -1,216 +1,239 @@
-// frontend/app/admin/live-class/page.tsx
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import axios from "axios";
-
-const API = process.env.NEXT_PUBLIC_API_URL;
-
-const CATEGORIES = [
-  "SSC",
-  "HSC",
-  "Primary Teacher",
-  "BCS",
-  "Bank Job",
-  "Niyogon",
-  "English (Basic to Advance)",
-  "Admission Preparation",
-  "Nursing Preparation",
-  "All Job Preparation",
-  "Marine Engineering",
-];
-
-interface LiveClass {
-  id: number;
-  title: string;
-  roomName: string;
-  category: string;
-  isActive: boolean;
-  createdAt: string;
-}
+import Link from "next/link";
+import { useLang } from "@/lib/language-context";
 
 export default function AdminLiveClassPage() {
-  const router = useRouter();
-  const [classes, setClasses] = useState<LiveClass[]>([]);
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const { lang } = useLang();
+  const L = (b: string, e: string) => (lang === "bn" ? b : e);
 
-  async function fetchClasses() {
-    try {
-      const res = await axios.get(`${API}/live-class/all`, {
-        withCredentials: true,
-      });
-      setClasses(res.data);
-    } catch {
-      setError("Failed to load classes");
-    }
-  }
-
-  useEffect(() => {
-    fetchClasses();
-  }, []);
-
-  async function handleCreate(e: React.FormEvent) {
-    e.preventDefault();
-    if (!title.trim() || !category) {
-      setError("Please fill in both title and category");
-      return;
-    }
-
-    setLoading(true);
-    setError("");
-
-    try {
-      await axios.post(
-        `${API}/live-class`,
-        { title, category },
-        { withCredentials: true }
-      );
-      setTitle("");
-      setCategory("");
-      fetchClasses();
-    } catch {
-      setError("Failed to create class");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleClose(id: number) {
-    try {
-      await axios.patch(`${API}/live-class/${id}/close`, {}, {
-        withCredentials: true,
-      });
-      fetchClasses();
-    } catch {
-      setError("Failed to close class");
-    }
-  }
-
-  async function handleDelete(id: number) {
-    if (!confirm("Delete this class record?")) return;
-    try {
-      await axios.delete(`${API}/live-class/${id}`, {
-        withCredentials: true,
-      });
-      fetchClasses();
-    } catch {
-      setError("Failed to delete class");
-    }
-  }
-
-  function handleJoin(roomName: string) {
-    router.push(`/live-room/${roomName}`);
-  }
-
-  function copyLink(roomName: string) {
-    const link = `${window.location.origin}/live-room/${roomName}`;
-    navigator.clipboard.writeText(link);
-    alert("Room link copied to clipboard");
-  }
+  const benefits = [
+    {
+      icon: "🎓",
+      title: L("পেইড ব্যাচ চালু করুন", "Start Paid Batches"),
+      desc: L("লাইভ ক্লাস থাকলে শিক্ষার্থীরা পেইড ব্যাচে ভর্তি হতে বেশি আগ্রহী হবে।", "Students will be more interested to join paid batches with live classes."),
+    },
+    {
+      icon: "👥",
+      title: L("একসাথে ১০০ শিক্ষার্থী", "100 Students Together"),
+      desc: L("এক ক্লাসেই ১০০ জন শিক্ষার্থীকে পড়াতে পারবেন।", "Teach 100 students in a single class."),
+    },
+    {
+      icon: "⏱",
+      title: L("৪০ মিনিটের ঝামেলা নেই", "No 40-Minute Limit"),
+      desc: L("ফ্রিতে ক্লাস মাঝপথে কেটে যায়। প্রিমিয়ামে পুরো ক্লাস নিশ্চিন্তে শেষ করুন।", "Free classes cut off midway. With premium, finish your full class without worry."),
+    },
+    {
+      icon: "🎬",
+      title: L("ক্লাস রেকর্ডিং", "Class Recording"),
+      desc: L("প্রতিটি ক্লাস রেকর্ড করে পরে শিক্ষার্থীদের আবার দেখতে দিন।", "Record every class and let students watch again later."),
+    },
+    {
+      icon: "✍️",
+      title: L("হোয়াইটবোর্ড ও স্ক্রিন শেয়ার", "Whiteboard & Screen Share"),
+      desc: L("বোর্ডে লিখে, স্লাইড দেখিয়ে সহজে বুঝিয়ে পড়ান।", "Teach easily by writing on the board and showing slides."),
+    },
+    {
+      icon: "🏆",
+      title: L("প্রফেশনাল ভাবমূর্তি", "Professional Image"),
+      desc: L("লাইভ ক্লাস থাকলে আপনার প্রতিষ্ঠানকে আরও বড় ও বিশ্বস্ত মনে হবে।", "Live classes make your institute look bigger and more trusted."),
+    },
+  ];
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">Live Class Management</h1>
+    <div style={{ minHeight: "100vh", margin: "-24px", padding: "32px 16px 40px", background: "#0B1220" }}>
+      <div style={{ width: "100%", maxWidth: 900, margin: "0 auto" }}>
+        <Link
+          href="/admin/dashboard"
+          style={{
+            display: "inline-block",
+            marginBottom: 20,
+            background: "rgba(45,212,191,.12)",
+            border: "1px solid rgba(45,212,191,.4)",
+            color: "#2dd4bf",
+            padding: "10px 18px",
+            borderRadius: 12,
+            fontSize: 14,
+            fontWeight: 800,
+            textDecoration: "none",
+          }}
+        >
+          ← {L("ড্যাশবোর্ডে ফিরুন", "Back to Dashboard")}
+        </Link>
 
-      <form onSubmit={handleCreate} className="bg-white rounded-xl shadow p-6 mb-8">
-        <h2 className="text-lg font-semibold mb-4">Start a New Live Class</h2>
-        {error && <p className="text-red-500 mb-3 text-sm">{error}</p>}
-        <div className="flex flex-col gap-3">
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Class title (e.g. BCS English Live)"
-            className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+        <div
+          style={{
+            textAlign: "center",
+            background: "linear-gradient(135deg, #10263A 0%, #0d5c5c 100%)",
+            border: "1px solid rgba(125,211,192,.3)",
+            borderRadius: 24,
+            padding: "44px 24px",
+          }}
+        >
+          <div style={{ fontSize: 64, lineHeight: 1 }}>🎥</div>
+
+          <span
+            style={{
+              display: "inline-block",
+              marginTop: 20,
+              background: "#fbbf24",
+              color: "#0B1220",
+              borderRadius: 999,
+              padding: "6px 16px",
+              fontSize: 12,
+              fontWeight: 900,
+              letterSpacing: 1,
+            }}
           >
-            <option value="">-- Select Category --</option>
-            {CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            disabled={loading}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-semibold disabled:opacity-50"
-          >
-            {loading ? "Creating..." : "Create Room"}
-          </button>
+            ⭐ {L("প্রিমিয়াম ফিচার", "PREMIUM FEATURE")}
+          </span>
+
+          <h1 style={{ margin: "16px 0 0", fontSize: 34, fontWeight: 900, color: "#fff" }}>
+            {L("লাইভ ক্লাস চালু করুন", "Start Live Classes")}
+          </h1>
+
+          <p style={{ margin: "14px auto 0", maxWidth: 620, fontSize: 16, lineHeight: 1.8, color: "#cbd5e1" }}>
+            {L(
+              "শুধু পরীক্ষা নয়, এখন সরাসরি ক্লাসও নিন আপনার নিজের ওয়েবসাইট থেকে। শিক্ষার্থী বাড়বে, পেইড ব্যাচ বাড়বে, আয়ও বাড়বে।",
+              "Not just exams, now take live classes directly from your own website. More students, more paid batches, more income."
+            )}
+          </p>
+
+          <p style={{ margin: "16px auto 0", maxWidth: 620, fontSize: 14, lineHeight: 1.7, color: "#fbbf24", fontWeight: 700 }}>
+            {L(
+              "দুঃখিত, এই ফিচারটি ফ্রিতে দেওয়া সম্ভব নয় 🙂 কারণ লাইভ ক্লাসের জন্য প্রিমিয়াম সার্ভিস কিনতে হয়।",
+              "Sorry, this feature cannot be given for free 🙂 because live class needs a premium service."
+            )}
+          </p>
         </div>
-      </form>
 
-      <div className="bg-white rounded-xl shadow p-6">
-        <h2 className="text-lg font-semibold mb-4">All Live Classes</h2>
-        {classes.length === 0 && (
-          <p className="text-gray-500 text-sm">No live classes yet.</p>
-        )}
-        <div className="flex flex-col gap-4">
-          {classes.map((cls) => (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
+            gap: 16,
+            marginTop: 20,
+          }}
+        >
+          {benefits.map((b) => (
             <div
-              key={cls.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between border border-gray-200 rounded-lg p-4 gap-3"
+              key={b.title}
+              style={{
+                background: "#10263A",
+                border: "1px solid rgba(125,211,192,.2)",
+                borderRadius: 18,
+                padding: 22,
+              }}
             >
-              <div>
-                <p className="font-semibold">{cls.title}</p>
-                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full inline-block mt-1">
-                  {cls.category}
-                </span>
-                <p className="text-xs text-gray-400 mt-1">
-                  {new Date(cls.createdAt).toLocaleString()}
-                </p>
-                <span
-                  className={`text-xs font-medium px-2 py-0.5 rounded-full mt-1 inline-block ${
-                    cls.isActive
-                      ? "bg-green-100 text-green-700"
-                      : "bg-gray-100 text-gray-500"
-                  }`}
-                >
-                  {cls.isActive ? "Active" : "Closed"}
-                </span>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {cls.isActive && (
-                  <>
-                    <button
-                      onClick={() => handleJoin(cls.roomName)}
-                      className="bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded-lg text-sm"
-                    >
-                      Join
-                    </button>
-                    <button
-                      onClick={() => copyLink(cls.roomName)}
-                      className="bg-blue-100 hover:bg-blue-200 text-blue-700 px-4 py-1.5 rounded-lg text-sm"
-                    >
-                      Copy Link
-                    </button>
-                    <button
-                      onClick={() => handleClose(cls.id)}
-                      className="bg-yellow-100 hover:bg-yellow-200 text-yellow-700 px-4 py-1.5 rounded-lg text-sm"
-                    >
-                      Close Room
-                    </button>
-                  </>
-                )}
-                <button
-                  onClick={() => handleDelete(cls.id)}
-                  className="bg-red-100 hover:bg-red-200 text-red-700 px-4 py-1.5 rounded-lg text-sm"
-                >
-                  Delete
-                </button>
-              </div>
+              <div style={{ fontSize: 32 }}>{b.icon}</div>
+              <div style={{ marginTop: 10, fontSize: 16, fontWeight: 800, color: "#fff" }}>{b.title}</div>
+              <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.65, color: "#94a3b8" }}>{b.desc}</div>
             </div>
           ))}
+        </div>
+
+        <div
+          style={{
+            marginTop: 20,
+            background: "#10263A",
+            border: "1px solid rgba(251,191,36,.45)",
+            borderRadius: 20,
+            padding: "24px 20px",
+          }}
+        >
+          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 900, color: "#fff", textAlign: "center" }}>
+            💰 {L("দাম কত? বিস্তারিত বুঝুন", "How Much? Understand in Detail")}
+          </h2>
+          <p style={{ margin: "8px auto 0", maxWidth: 620, fontSize: 14, lineHeight: 1.7, color: "#94a3b8", textAlign: "center" }}>
+            {L(
+              "Zoom Pro ২ ভাবে কেনা যায়। যেটা আপনার সুবিধা, সেটাই নিতে পারবেন। শুধু শিক্ষকের ১টি অ্যাকাউন্ট কিনলেই হবে, শিক্ষার্থীরা ফ্রিতে জয়েন করবে।",
+              "Zoom Pro can be bought in 2 ways. Choose whichever suits you. Only 1 teacher account is needed, students join free."
+            )}
+          </p>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+              gap: 16,
+              marginTop: 20,
+            }}
+          >
+            <div style={{ background: "#0B1220", border: "1px solid #334155", borderRadius: 16, padding: 20 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: 1, color: "#94a3b8", textTransform: "uppercase" }}>
+                {L("১. মাসিক প্যাকেজ", "1. Monthly Package")}
+              </div>
+              <div style={{ marginTop: 10, fontSize: 28, fontWeight: 900, color: "#fff" }}>
+                $16.99<span style={{ fontSize: 14, color: "#94a3b8" }}>/{L("মাস", "month")}</span>
+              </div>
+              <div style={{ marginTop: 4, fontSize: 14, fontWeight: 700, color: "#2dd4bf" }}>
+                {L("প্রায় ৳২,১২৪ প্রতি মাসে", "About ৳2,124 per month")}
+              </div>
+              <ul style={{ margin: "14px 0 0", paddingLeft: 18, fontSize: 14, lineHeight: 1.9, color: "#cbd5e1" }}>
+                <li>{L("প্রতি মাসে টাকা দিতে হবে", "Pay every month")}</li>
+                <li>{L("১ মাস ব্যবহার করে বন্ধ করা যাবে", "Use for 1 month, then stop anytime")}</li>
+                <li>{L("প্রথমে টেস্ট করার জন্য ভালো", "Good for testing first")}</li>
+              </ul>
+            </div>
+
+            <div style={{ position: "relative", background: "#0B1220", border: "2px solid #2dd4bf", borderRadius: 16, padding: 20 }}>
+              <span
+                style={{
+                  position: "absolute",
+                  top: -12,
+                  right: 16,
+                  background: "#2dd4bf",
+                  color: "#0B1220",
+                  borderRadius: 999,
+                  padding: "4px 12px",
+                  fontSize: 11,
+                  fontWeight: 900,
+                }}
+              >
+                {L("সাশ্রয়ী ⭐", "BEST VALUE ⭐")}
+              </span>
+              <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: 1, color: "#94a3b8", textTransform: "uppercase" }}>
+                {L("২. বার্ষিক প্যাকেজ", "2. Yearly Package")}
+              </div>
+              <div style={{ marginTop: 10, fontSize: 28, fontWeight: 900, color: "#fff" }}>
+                $169.92<span style={{ fontSize: 14, color: "#94a3b8" }}>/{L("বছর", "year")}</span>
+              </div>
+              <div style={{ marginTop: 4, fontSize: 14, fontWeight: 700, color: "#2dd4bf" }}>
+                {L("প্রায় ৳২১,২৪০ পুরো বছরে", "About ৳21,240 for the full year")}
+              </div>
+              <ul style={{ margin: "14px 0 0", paddingLeft: 18, fontSize: 14, lineHeight: 1.9, color: "#cbd5e1" }}>
+                <li>{L("একবারে ১২ মাসের টাকা দিতে হবে", "Pay 12 months at once")}</li>
+                <li>{L("হিসাব করলে মাসে মাত্র $14.16 পড়ে", "That is only $14.16 per month")}</li>
+                <li>{L("মাসিকের চেয়ে বছরে প্রায় ৳৪,২৫০ সাশ্রয়", "Save about ৳4,250 per year vs monthly")}</li>
+              </ul>
+            </div>
+          </div>
+
+          <div
+            style={{
+              marginTop: 16,
+              background: "rgba(251,191,36,.1)",
+              border: "1px solid rgba(251,191,36,.4)",
+              borderRadius: 14,
+              padding: "14px 16px",
+              fontSize: 14,
+              lineHeight: 1.8,
+              color: "#fde68a",
+              textAlign: "center",
+            }}
+          >
+            {L(
+              "সহজ হিসাব: মাসিক নিলে প্রতি মাসে $16.99। বার্ষিক নিলে একবারে $169.92, কিন্তু মাসে হিসাব করলে মাত্র $14.16 করে পড়ে। তাই বার্ষিকটাই সস্তা।",
+              "Simple calculation: Monthly is $16.99 every month. Yearly is $169.92 at once, but only $14.16 per month. So yearly is cheaper."
+            )}
+          </div>
+
+          <p style={{ margin: "18px 0 0", fontSize: 14, lineHeight: 1.7, color: "#cbd5e1", textAlign: "center" }}>
+            {L(
+              "আগ্রহী হলে ডেভেলপারের সাথে যোগাযোগ করুন। প্রিমিয়াম কেনার পর লাইভ ক্লাস আপনার ওয়েবসাইটে চালু করে দেওয়া হবে। 🚀",
+              "If you are interested, contact the developer. After buying premium, live class will be activated on your website. 🚀"
+            )}
+          </p>
         </div>
       </div>
     </div>
